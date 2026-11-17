@@ -255,6 +255,55 @@ h2,
   color: var(--ink-soft);
 }
 
+/* ---------- 하이라이트 (문장 분석 · 노트 원문 · 용례 공통) ---------- */
+
+mark.phrase {
+  padding: 0 2px;
+  color: inherit;
+  background: var(--accent-soft);
+  border-bottom: 2px solid var(--accent);
+  border-radius: 3px;
+}
+
+/* ---------- 단어 상세: 내 노트 속 용례 ---------- */
+
+.examples {
+  margin-top: 28px;
+}
+
+.examples__empty {
+  color: var(--ink-soft);
+}
+
+.examples__list {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.example {
+  padding: 14px 16px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--radius);
+}
+
+.example__sentence {
+  margin: 0;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.example__note {
+  margin: 6px 0 0;
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+}
+
 /* ---------- 공통 버튼 ---------- */
 
 .button {

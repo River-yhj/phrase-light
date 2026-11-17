@@ -32,6 +32,15 @@ export type WordSummary = {
   createdAt: string
 }
 
+/** 내 분석 노트에서 이 단어가 나온 문장. start/end는 sentence 안의 위치다 (앞뒤를 줄였으면 "…" 포함 기준) */
+export type MyExample = {
+  noteId: string
+  noteTitle: string
+  sentence: string
+  start: number
+  end: number
+}
+
 /** GET /api/words/:id */
 export type WordDetail = {
   id: string
@@ -40,6 +49,8 @@ export type WordDetail = {
   createdAt: string
   userId: string
   user: Author
+  /** 로그인 사용자의 노트 속 용례 (최근 수정한 노트부터 최대 20개). 비로그인이면 빈 배열 */
+  myExamples: MyExample[]
 }
 
 /** 로그인한 본인 정보 (GET /api/auth/me, 로그인·가입 응답). 비밀번호 해시는 백엔드가 빼고 준다 */
