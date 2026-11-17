@@ -85,6 +85,17 @@ export class ApiError extends Error {
   }
 }
 
+/**
+ * 세션이 끊긴 것을(401) 알았을 때 부를 함수 — AuthProvider가 등록해 로그인 상태를 비운다.
+ * 그러면 로그인이 필요한 화면(RequireLogin)이 알아서 로그인 페이지로 보낸다.
+ * 인증 API(/api/auth/*)는 제외한다: 로그인 실패(틀린 비밀번호)와 비로그인 확인(/me)도 401이라서.
+ */
+let onUnauthorized: (() => void) | null = null
+
+export function setUnauthorizedHandler(handler: (() => void) | null): void {
+  onUnauthorized = handler
+}
+
 function readMessage(body: unknown): string | null {
   if (typeof body !== 'object' || body === null) return null
   const message = (body as { message?: unknown }).message
@@ -109,7 +120,9 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     throw new ApiError(0, '서버에 연결할 수 없습니다. 백엔드가 켜져 있는지 확인해 주세요.')
   }
 
+  // 204(삭제 성공)처럼 본문이 없으면 null
   const body: unknown = await response.json().catch(() => null)
+  if (response.status === 401 && !path.startsWith('/api/auth/')) onUnauthorized?.()
   if (!response.ok) {
     throw new ApiError(response.status, readMessage(body) ?? `요청에 실패했습니다 (HTTP ${response.status})`)
   }
@@ -204,6 +217,98 @@ export async function analyzeText(text: string, signal?: AbortSignal): Promise<{
   const sent = text.trim()
   const data = await request<{ matches: AnalyzeMatch[] }>('/api/analyze', { ...postJson({ text: sent }), signal })
   return { text: sent, matches: data.matches }
+}
+
+// ---------- 엔드포인트: 분석 노트 (모두 로그인 필요, 남의 노트는 404) ----------
+
+/** 노트 제목 최대 길이 (한 줄, 코드 포인트 기준 — 백엔드 MAX_TITLE_LENGTH와 같다) */
+export const MAX_NOTE_TITLE_LENGTH = 100
+/** 출처 사진 최대 크기 — 백엔드 MAX_IMAGE_BYTES와 같다 */
+export const MAX_IMAGE_BYTES = 5 * 1024 * 1024
+/** 백엔드가 받는 사진 형식 (실제 판별은 백엔드가 파일 시그니처로 한다) */
+export const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif']
+
+/** 노트에서 찾은 표현 — 문장 분석 결과와 같은 모양에 저장된 id가 붙는다. start/end는 note.text 기준 */
+export type NoteMatch = AnalyzeMatch & { id: string }
+
+/** GET/POST/PATCH /api/notes/:id */
+export type NoteDetail = {
+  id: string
+  title: string
+  /** 서버가 저장한 원문 (앞뒤 공백 제거됨). 하이라이트 위치는 이 글 기준이다 */
+  text: string
+  /** "/uploads/..." 상대경로. 화면에서는 imageSrc()로 바꿔 쓴다 */
+  sourceImageUrl: string | null
+  userId: string
+  createdAt: string
+  updatedAt: string
+  matches: NoteMatch[]
+}
+
+/** GET /api/notes 목록 항목 — 원문 대신 앞 120자 미리보기와 찾은 표현 수 */
+export type NoteSummary = {
+  id: string
+  title: string
+  preview: string
+  sourceImageUrl: string | null
+  createdAt: string
+  updatedAt: string
+  matchCount: number
+}
+
+/** 내 노트 목록 (최근 수정순, 최대 50개). q는 제목 검색 (대소문자 무시) */
+export async function listNotes(q: string, signal?: AbortSignal): Promise<NoteSummary[]> {
+  const query = q.trim() ? `?q=${encodeURIComponent(q.trim())}` : ''
+  const data = await request<{ notes: NoteSummary[] }>(`/api/notes${query}`, { signal })
+  return data.notes
+}
+
+export async function getNote(id: string, signal?: AbortSignal): Promise<NoteDetail> {
+  const data = await request<{ note: NoteDetail }>(`/api/notes/${encodeURIComponent(id)}`, { signal })
+  return data.note
+}
+
+/**
+ * 출처 사진을 어떻게 할지 — 그대로 두기 / 새 사진으로 바꾸기(또는 처음 올리기) / 빼기
+ */
+export type ImageChange = { kind: 'keep' } | { kind: 'replace'; file: File } | { kind: 'remove' }
+
+/**
+ * multipart/form-data 본문. Content-Type은 직접 정하지 않는다 —
+ * 브라우저가 boundary를 붙여 자동으로 넣어야 서버(multer)가 읽을 수 있다.
+ */
+function noteForm(fields: { title: string; text: string; image: ImageChange }): FormData {
+  const form = new FormData()
+  form.append('title', fields.title)
+  form.append('text', fields.text)
+  if (fields.image.kind === 'replace') form.append('image', fields.image.file)
+  if (fields.image.kind === 'remove') form.append('removeImage', 'true')
+  return form
+}
+
+/** 노트 만들기 — 서버가 원문을 분석해 찾은 표현까지 저장하고 돌려준다 */
+export async function createNote(fields: { title: string; text: string; image: ImageChange }): Promise<NoteDetail> {
+  const data = await request<{ note: NoteDetail }>('/api/notes', { method: 'POST', body: noteForm(fields) })
+  return data.note
+}
+
+/**
+ * 노트 수정 — 제목·원문은 항상 함께 보낸다. 원문을 보내면 서버가 다시 분석하므로,
+ * 노트를 쓴 뒤에 사전에 새로 등록된 표현도 저장할 때마다 반영된다.
+ */
+export async function updateNote(
+  id: string,
+  fields: { title: string; text: string; image: ImageChange },
+): Promise<NoteDetail> {
+  const data = await request<{ note: NoteDetail }>(`/api/notes/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    body: noteForm(fields),
+  })
+  return data.note
+}
+
+export async function deleteNote(id: string): Promise<void> {
+  await request<null>(`/api/notes/${encodeURIComponent(id)}`, { method: 'DELETE' })
 }
 
 /** DB에 저장된 이미지 상대경로("/uploads/...")를 브라우저가 불러올 수 있는 백엔드 절대 주소로 바꾼다 */

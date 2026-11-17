@@ -306,9 +306,19 @@ mark.phrase {
 
 /* ---------- 헤더: 주요 메뉴 ---------- */
 
+/* 첫 줄: 브랜드 + 소개, 둘째 줄: 메뉴(왼쪽) + 로그인(오른쪽) */
+.site-header__brand {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 12px;
+  flex-basis: 100%;
+}
+
 .main-nav {
   display: flex;
   gap: 4px;
+  margin-left: -10px;
 }
 
 .main-nav a {
@@ -483,6 +493,231 @@ mark.phrase {
   font-size: 0.9rem;
   font-weight: 600;
   color: var(--accent);
+}
+
+.analyze__save {
+  margin: 24px 0 0;
+}
+
+/* ---------- 공통: 위험한 동작 버튼 · 페이지 머리 ---------- */
+
+/* .button보다 위에 정의돼 있어 선택자를 두 개로 써서 우선한다 */
+.button.button--danger {
+  color: var(--danger);
+  background: transparent;
+  border-color: var(--danger);
+}
+
+.button:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.page-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.page-head .page-title {
+  margin: 0;
+}
+
+/* ---------- 분석 노트: 목록 ---------- */
+
+.note-list {
+  display: grid;
+  gap: 12px;
+  margin: 20px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.note-card {
+  display: flex;
+  gap: 14px;
+  padding: 14px 16px;
+  color: inherit;
+  text-decoration: none;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  transition: border-color 0.15s;
+}
+
+.note-card:hover,
+.note-card:focus-visible {
+  border-color: var(--accent);
+}
+
+.note-card__thumb {
+  flex: none;
+  width: 72px;
+  height: 72px;
+  object-fit: cover;
+  border-radius: 8px;
+  background: var(--accent-soft);
+}
+
+.note-card__body {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.note-card__title {
+  font-weight: 700;
+  font-size: 1.05rem;
+  overflow-wrap: anywhere;
+}
+
+.note-card__preview {
+  color: var(--ink-soft);
+  font-size: 0.92rem;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow-wrap: anywhere;
+}
+
+.note-card__meta {
+  font-size: 0.82rem;
+  color: var(--accent);
+}
+
+/* ---------- 분석 노트: 상세 ---------- */
+
+.note__back {
+  margin: 0 0 12px;
+  font-size: 0.9rem;
+}
+
+.note__head .page-title {
+  overflow-wrap: anywhere;
+}
+
+.note__meta {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--ink-soft);
+}
+
+.note__actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.note__image {
+  margin: 24px 0 0;
+}
+
+.note__image img {
+  display: block;
+  max-width: 100%;
+  max-height: 420px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.note__image figcaption {
+  margin-top: 6px;
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+}
+
+.note__hint {
+  margin: 20px 0 0;
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+}
+
+/* ---------- 분석 노트: 등록·수정 폼 ---------- */
+
+.note-form {
+  display: grid;
+  gap: 18px;
+}
+
+.field {
+  display: grid;
+  gap: 6px;
+}
+
+.field label,
+.field__label {
+  font-weight: 600;
+}
+
+.field__optional {
+  font-weight: 400;
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+}
+
+.field input[type='text'],
+.field textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 10px 12px;
+  font: inherit;
+  line-height: 1.6;
+  color: var(--ink);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.field textarea {
+  resize: vertical;
+}
+
+.field input[type='text']:focus,
+.field textarea:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.field__count {
+  justify-self: end;
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+}
+
+.field__count.is-over {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.field__note {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--ink-soft);
+}
+
+.image-preview {
+  display: block;
+  max-width: 100%;
+  max-height: 260px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.image-field__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.note-form__actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
 }
 
 /* ---------- 공통 버튼 ---------- */

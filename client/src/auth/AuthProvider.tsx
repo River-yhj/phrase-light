@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { getMe, logout as requestLogout, type AuthUser } from '../api'
+import { getMe, logout as requestLogout, setUnauthorizedHandler, type AuthUser } from '../api'
 import { AuthContext, type AuthContextValue } from './authContext'
 
 /**
@@ -30,6 +30,12 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
     setUserState(next)
     setStatus('ready')
   }, [])
+
+  // 어느 화면에서든 API가 401(세션 만료)을 돌려주면 로그인 상태를 비운다
+  useEffect(() => {
+    setUnauthorizedHandler(() => setUser(null))
+    return () => setUnauthorizedHandler(null)
+  }, [setUser])
 
   const logout = useCallback(async () => {
     try {

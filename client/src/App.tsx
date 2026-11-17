@@ -1,9 +1,13 @@
 import { useState } from 'react'
 import { Link, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router'
 import { displayName, loginPath, useAuth } from './auth/authContext'
+import RequireLogin from './auth/RequireLogin'
 import AnalyzePage from './pages/AnalyzePage'
 import HomePage from './pages/HomePage'
 import LoginPage from './pages/LoginPage'
+import NoteDetailPage from './pages/NoteDetailPage'
+import { EditNotePage, NewNotePage } from './pages/NoteFormPage'
+import NotesPage from './pages/NotesPage'
 import NotFoundPage from './pages/NotFoundPage'
 import WordPage from './pages/WordPage'
 
@@ -11,15 +15,18 @@ export default function App() {
   return (
     <div className="layout">
       <header className="site-header">
-        <Link to="/" className="brand">
-          PhraseLight
-        </Link>
-        <span className="tagline">문장 속 영어 표현 사전</span>
+        <div className="site-header__brand">
+          <Link to="/" className="brand">
+            PhraseLight
+          </Link>
+          <span className="tagline">문장 속 영어 표현 사전</span>
+        </div>
         <nav className="main-nav" aria-label="주요 메뉴">
           <NavLink to="/" end>
             단어 검색
           </NavLink>
           <NavLink to="/analyze">문장 분석</NavLink>
+          <NavLink to="/notes">내 노트</NavLink>
         </nav>
         <AuthNav />
       </header>
@@ -29,6 +36,11 @@ export default function App() {
           <Route path="/" element={<HomePage />} />
           <Route path="/analyze" element={<AnalyzePage />} />
           <Route path="/login" element={<LoginPage />} />
+          {/* 분석 노트는 작성자만 볼 수 있다 — 로그인하지 않았으면 로그인 후 이 주소로 돌아온다 */}
+          <Route path="/notes" element={<RequireLogin><NotesPage /></RequireLogin>} />
+          <Route path="/notes/new" element={<RequireLogin><NewNotePage /></RequireLogin>} />
+          <Route path="/notes/:id" element={<RequireLogin><NoteDetailPage /></RequireLogin>} />
+          <Route path="/notes/:id/edit" element={<RequireLogin><EditNotePage /></RequireLogin>} />
           <Route path="/words/:id" element={<WordPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>

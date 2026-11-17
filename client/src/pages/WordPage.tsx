@@ -101,8 +101,9 @@ function MyExamples({ examples, loggedIn }: { examples: MyExample[]; loggedIn: b
               <p className="example__sentence">
                 <HighlightedText text={example.sentence} ranges={[example]} />
               </p>
-              {/* TODO(분석 노트 상세 화면): 노트 제목을 /notes/:id 링크로 바꾼다 */}
-              <p className="example__note">{example.noteTitle}</p>
+              <p className="example__note">
+                <Link to={`/notes/${example.noteId}`}>{example.noteTitle}</Link>
+              </p>
             </li>
           ))}
         </ul>
