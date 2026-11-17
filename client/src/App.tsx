@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { Link, Route, Routes, useLocation, useNavigate } from 'react-router'
+import { Link, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router'
 import { displayName, loginPath, useAuth } from './auth/authContext'
+import AnalyzePage from './pages/AnalyzePage'
 import HomePage from './pages/HomePage'
 import LoginPage from './pages/LoginPage'
 import NotFoundPage from './pages/NotFoundPage'
@@ -14,12 +15,19 @@ export default function App() {
           PhraseLight
         </Link>
         <span className="tagline">문장 속 영어 표현 사전</span>
+        <nav className="main-nav" aria-label="주요 메뉴">
+          <NavLink to="/" end>
+            단어 검색
+          </NavLink>
+          <NavLink to="/analyze">문장 분석</NavLink>
+        </nav>
         <AuthNav />
       </header>
 
       <main className="content">
         <Routes>
           <Route path="/" element={<HomePage />} />
+          <Route path="/analyze" element={<AnalyzePage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/words/:id" element={<WordPage />} />
           <Route path="*" element={<NotFoundPage />} />

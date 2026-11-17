@@ -177,6 +177,35 @@ export async function getWord(id: string, signal?: AbortSignal): Promise<WordDet
   return data.word
 }
 
+// ---------- 엔드포인트: 문장 분석 ----------
+
+/** 한 번에 분석할 수 있는 글의 최대 길이 (문자 = 코드 포인트 기준, 백엔드 MAX_ANALYZE_TEXT_LENGTH와 같다) */
+export const MAX_ANALYZE_TEXT_LENGTH = 5_000
+
+/** POST /api/analyze 결과의 항목. start/end는 보낸 글 기준 위치(JS 문자열 인덱스) */
+export type AnalyzeMatch = {
+  wordId: string
+  /** 사전 표제어 (예: "kick the bucket") */
+  word: string
+  /** 원문에 실제로 쓰인 형태 (예: "kicked the bucket") */
+  matchedText: string
+  start: number
+  end: number
+  /** 첫 뜻. 사전에서 못 가져온 단어면 null */
+  definition: Definition | null
+}
+
+/**
+ * 글 속에서 사전에 등록된 단어·숙어를 찾는다 (로그인 불필요).
+ * 백엔드는 앞뒤 공백을 지운 글 기준으로 위치를 계산하므로, 위치가 어긋나지 않게 여기서 먼저 trim해서 보낸다.
+ * 호출한 쪽은 반드시 돌려받은 text(보낸 글)에 위치를 적용해야 한다.
+ */
+export async function analyzeText(text: string, signal?: AbortSignal): Promise<{ text: string; matches: AnalyzeMatch[] }> {
+  const sent = text.trim()
+  const data = await request<{ matches: AnalyzeMatch[] }>('/api/analyze', { ...postJson({ text: sent }), signal })
+  return { text: sent, matches: data.matches }
+}
+
 /** DB에 저장된 이미지 상대경로("/uploads/...")를 브라우저가 불러올 수 있는 백엔드 절대 주소로 바꾼다 */
 export function imageSrc(imageUrl: string): string {
   return `${API_URL}${imageUrl}`

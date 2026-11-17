@@ -5,13 +5,7 @@ import { loginPath, useAuth } from '../auth/authContext'
 import HighlightedText from '../components/HighlightedText'
 import { ErrorMessage, Loading } from '../components/Status'
 import { useAsync } from '../useAsync'
-
-const CC_BY_SA_URL = 'https://creativecommons.org/licenses/by-sa/4.0/'
-
-/** Wiktionary 문서 주소 — 백엔드가 사전을 조회할 때와 같은 규칙(공백 → _)으로 만든다 */
-function wiktionaryUrl(word: string): string {
-  return `https://en.wiktionary.org/wiki/${encodeURIComponent(word.replace(/ /g, '_'))}`
-}
+import { CC_BY_SA_URL, wiktionaryUrl } from '../wiktionary'
 
 /** 품사별로 묶는다. 품사가 처음 나온 순서와 품사 안의 정의 순서(사전 순서)를 그대로 유지한다 */
 function groupByPartOfSpeech(definitions: Definition[]): [string, string[]][] {
