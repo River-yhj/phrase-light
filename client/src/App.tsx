@@ -74,11 +74,16 @@ function AuthNav() {
     )
   }
 
+  /**
+   * 로그아웃하면 어느 화면에 있었든 단어 검색(홈)으로 간다.
+   * 순서 중요: 홈으로 먼저 이동한 뒤 로그인 상태를 비운다. 반대로 하면 노트 화면에 있을 때
+   * 로그인 상태가 비는 순간 RequireLogin이 먼저 로그인 페이지로 보내 버린다.
+   */
   async function handleLogout() {
     setLoggingOut(true)
+    navigate('/')
     await logout()
     setLoggingOut(false)
-    navigate('/')
   }
 
   return (
