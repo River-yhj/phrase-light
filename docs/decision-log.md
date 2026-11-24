@@ -93,7 +93,7 @@ etymonline 같은 어원 사전에서 출발했지만, "학술적으로 검증�
   - 그래서 노트를 저장한 뒤에 사전에 새로 등록된 단어는, 원문을 다시 저장하기 전까지 그 노트에 나타나지 않는다.
     대신 단어 상세의 "내 노트 속 용례"를 DB 조회 한 번으로 만들 수 있다 (노트 원문을 매번 다시 분석하지 않음).
 - **작성자만 볼 수 있다**: 목록은 내 노트만, `GET/PATCH/DELETE /api/notes/:id`는 `requireNoteOwner`가 확인한다.
-  남의 노트는 403이 아니라 **404**로 응답해 존재 여부도 숨긴다 (`requireOwnership`에 `hideFromOthers` 옵션 추가).
+  남의 노트 조회는 **404**로 존재 여부를 숨긴다 (`requireNoteReader`). 수정·삭제는 최종 안내의 시나리오 11번에 맞춰 **403**이다 (`requireNoteOwner`, 2026-11-24 변경).
 - **출처 사진**: 이전 story 이미지 업로드 로직(`src/lib/storage.ts`)을 그대로 쓴다 — 매직 바이트 검사, 5MB, 고아 파일 정리,
   PATCH 미들웨어 순서 requireAuth → 소유권 확인 → multer(남의 노트에 보낸 파일은 디스크에 안 쓰임).
 - **목록**: 최근 수정순, 제목 검색(`?q=`, 대소문자 무시), 최대 50개. 원문 전체 대신 앞 120자 미리보기와 찾은 표현 수만 준다.
@@ -408,7 +408,22 @@ etymonline 같은 어원 사전에서 출발했지만, "학술적으로 검증�
      클릭이 필요한 시나리오(검색 → 결과 클릭 SPA 이동 → 댓글 펼치기 → 뒤로 가기)는 Edge를 `--remote-debugging-port`로 띄우고
      Node 24 내장 WebSocket으로 DevTools Protocol을 직접 호출해 검증했다.
 
+## 최종 제출 대응 (2026-11-24)
+
+최종 안내의 평가 절차는 `.env` 작성 → `npm install` → `npm run reset` → `npm run dev` → `requests.http` 순서 실행이다. 제출 마감 12월 6일 23:59, 발표 12월 8일.
+
+- **남의 노트**: 조회 404는 유지하고 수정·삭제만 403으로 바꿨다. 대가: 수정 요청으로는 노트 존재 여부를 알 수 있다.
+- **실행 명령**: 평가자는 루트 명령만 쓰므로 `postinstall`이 Prisma Client 생성과 `client/` 설치까지 하고, `npm run dev`가 `concurrently`로 API·화면을 함께 켠다.
+  `client/.env`는 제출에서 빠지므로 `VITE_API_URL` 기본값을 `http://localhost:4000`으로 뒀다.
+- **`npm run reset`**: `prisma migrate reset --force`. `prisma.config.ts`의 `migrations.seed`로 시드까지 실행한다. 이 파일이 있으면 Prisma가 `.env`를 자동으로 읽지 않아 `dotenv/config`를 불러온다.
+- **시드**: 테스트 사용자 A·B(bcrypt), 고정 id 노트 3개, 사전 54개. 뜻은 Wiktionary에서 한 번 받아 `prisma/seed-dictionary.json`(CC BY-SA)에 고정해 평가 네트워크의 영향을 없앴다.
+- **`requests.http`**: 필수 01~15 + 고유 기능 16~27. 채점 고유 기능은 제안서의 사전 연동·문장 분석·용례다. OCR·PDF는 브라우저 기능이라 요청으로 확인할 수 없어 설명 문서의 "제안서와 달라진 내용"에 적는다.
+- **확인**: git 추적 파일만 새 폴더에 복사하고 `.env`는 임시 로컬 Postgres만 가리키게 해서 `npm install`, `migrate deploy` + 시드, `npm run dev`를 실행했다. `requests.http` 27개와 응답 내용 6개, `client/.env` 없는 시드 계정 로그인, 노트 화면 회귀 41개 통과.
+  **`npm run reset` 명령 자체는 아직 실행하지 못했다** — Prisma가 AI 에이전트의 실행을 막고 사용자의 명시적 동의를 요구한다.
+
 ## 기본 사전 시드 (2026-11-10 교체)
+
+> 2026-11-24에 아래 Wiktionary 실시간 조회와 "로그인 불가 사용자만" 규칙은 위 "최종 제출 대응"으로 바뀌었다.
 
 `npm run seed` (`prisma/seed.ts`, tsx로 실행)는 자주 쓰는 영어 숙어·표현 54개를 사전에 등록한다.
 문장 분석기는 사전에 등록된 표현만 찾을 수 있어서, 처음 써 보는 사람도 분석 결과를 볼 수 있게 하려는 것이다.

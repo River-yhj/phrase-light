@@ -3,11 +3,8 @@
  * Vite 프록시 없이 VITE_API_URL(백엔드 주소)로 직접 요청한다 — 백엔드의 CORS 설정이 이 출처를 허용한다.
  */
 
-const API_URL = (import.meta.env.VITE_API_URL ?? '').replace(/\/+$/, '')
-
-if (!API_URL) {
-  console.warn('[api] VITE_API_URL이 설정되지 않았습니다. client/.env.example을 참고해 client/.env를 만들어 주세요.')
-}
+// 제출 파일에는 client/.env가 없으므로, 값이 없으면 백엔드 기본 주소를 쓴다
+const API_URL = (import.meta.env.VITE_API_URL || 'http://localhost:4000').replace(/\/+$/, '')
 
 // ---------- 응답 타입 (백엔드 Prisma 모델 기준) ----------
 

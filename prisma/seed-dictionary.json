@@ -1,0 +1,450 @@
+{
+  "source": "Wiktionary (https://en.wiktionary.org)",
+  "license": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/)",
+  "words": {
+    "soapbox": [
+      {
+        "partOfSpeech": "noun",
+        "text": "A crate for packing soap."
+      },
+      {
+        "partOfSpeech": "noun",
+        "text": "A small platform, being or resembling a literal soapbox, on which a person stands in order to give an impromptu speech or espouse their views."
+      },
+      {
+        "partOfSpeech": "noun",
+        "text": "A platform or outlet, such as a media platform, that a person uses to express their opinions."
+      },
+      {
+        "partOfSpeech": "verb",
+        "text": "To give a speech from (or as if from) a soapbox."
+      }
+    ],
+    "kick the bucket": [
+      {
+        "partOfSpeech": "verb",
+        "text": "To die."
+      },
+      {
+        "partOfSpeech": "verb",
+        "text": "To break down such that it cannot be repaired."
+      }
+    ],
+    "spill the beans": [
+      {
+        "partOfSpeech": "verb",
+        "text": "To reveal a secret; to disclose information."
+      }
+    ],
+    "break the ice": [
+      {
+        "partOfSpeech": "verb",
+        "text": "To start to get to know people to avoid social awkwardness and formality."
+      },
+      {
+        "partOfSpeech": "verb",
+        "text": "To introduce a conversation."
+      },
+      {
+        "partOfSpeech": "verb",
+        "text": "To surmount initial difficulties; to overcome obstacles and make a beginning."
+      }
+    ],
+    "lose one's temper": [
+      {
+        "partOfSpeech": "verb",
+        "text": "To become angry or annoyed."
+      }
+    ],
+    "piece of cake": [
+      {
+        "partOfSpeech": "noun",
+        "text": "A job, task or other activity that is pleasant or, by extension, easy or simple."
+      },
+      {
+        "partOfSpeech": "noun",
+        "text": "Used other than figuratively or idiomatically: see piece,‎ cake."
+      }
+    ],
+    "hit the sack": [
+      {
+        "partOfSpeech": "verb",
+        "text": "To go to bed."
+      }
+    ],
+    "under the weather": [
+      {
+        "partOfSpeech": "adjective",
+        "text": "ill or gloomy, especially from a cold or flu."
+      },
+      {
+        "partOfSpeech": "adjective",
+        "text": "Somewhat intoxicated or suffering from a hangover."
+      },
+      {
+        "partOfSpeech": "adjective",
+        "text": "Experiencing adversity."
+      }
+    ],
+    "once in a blue moon": [
+      {
+        "partOfSpeech": "adverb",
+        "text": "Very rarely; very infrequently."
+      }
+    ],
+    "cost an arm and a leg": [
+      {
+        "partOfSpeech": "noun",
+        "text": "Usually used after the verb cost, but also often charge, pay, and spend: a very high price for an item or service; an exorbitant price"
+      }
+    ],
+    "let the cat out of the bag": [
+      {
+        "partOfSpeech": "verb",
+        "text": "To disclose a secret; to let a secret be known, often inadvertently."
+      }
+    ],
+    "bite the bullet": [
+      {
+        "partOfSpeech": "verb",
+        "text": "To accept a negative aspect of a situation in order to proceed."
+      },
+      {
+        "partOfSpeech": "verb",
+        "text": "To accept an undesirable or counterintuitive implication of an argument or view."
+      }
+    ],
+    "call it a day": [
+      {
+        "partOfSpeech": "verb",
+        "text": "To cease an activity. .mw-parser-output .defdate{font-size:smaller}"
+      },
+      {
+        "partOfSpeech": "verb",
+        "text": "To retire."
+      },
+      {
+        "partOfSpeech": "verb",
+        "text": "To end a period of activity, either because it is unsuccessful or because enough has been done."
+      }
+    ],
+    "cut corners": [
+      {
+        "partOfSpeech": "verb",
+        "text": "To bypass a prescribed route so as to gain a competitive advantage or to circumvent traffic signals or other rules of the road."
+      },
+      {
+        "partOfSpeech": "verb",
+        "text": "To reduce the time, cost, or effort required for an undertaking by omitting necessary steps, neglecting relevant details, or compromising established standards, thereby diminishing the quality or adequacy of the result."
+      },
+      {
+        "partOfSpeech": "verb",
+        "text": "Breaking rules about a racetrack corner's track limits by driving too far on the inside."
+      }
+    ],
+    "get out of hand": [
+      {
+        "partOfSpeech": "adverb",
+        "text": "Without (further) thought or consideration."
+      },
+      {
+        "partOfSpeech": "adverb",
+        "text": "Immediately, forthwith, or incontinently."
+      },
+      {
+        "partOfSpeech": "adjective",
+        "text": "Barely under control; not under control."
+      }
+    ],
+    "hang in there": [
+      {
+        "partOfSpeech": "verb",
+        "text": "To remain in a particular place or status; to survive, maintain, persist, persevere; to resist."
+      }
+    ],
+    "hit the nail on the head": [
+      {
+        "partOfSpeech": "verb",
+        "text": "To identify something exactly; to arrive at exactly the right answer."
+      }
+    ],
+    "miss the boat": [
+      {
+        "partOfSpeech": "verb",
+        "text": "To fail to take advantage of an opportunity; to overlook or be too late to pursue an option or course of action."
+      }
+    ],
+    "on the ball": [
+      {
+        "partOfSpeech": "prepositional phrase",
+        "text": "Alert, active, or attentive; on top of things."
+      },
+      {
+        "partOfSpeech": "prepositional phrase",
+        "text": "Being in control of the ball."
+      },
+      {
+        "partOfSpeech": "prepositional phrase",
+        "text": "Playing as a midfielder."
+      }
+    ],
+    "pull someone's leg": [
+      {
+        "partOfSpeech": "verb",
+        "text": "To tease someone; to lead someone on; to goad someone into overreacting."
+      },
+      {
+        "partOfSpeech": "verb",
+        "text": "To extract money from someone (by taking out a loan or by swindling). .mw-parser-output .defdate{font-size:smaller}"
+      }
+    ],
+    "last straw": [
+      {
+        "partOfSpeech": "noun",
+        "text": "A small addition to an already heavy burden which causes it to exceed the capacity."
+      }
+    ],
+    "through thick and thin": [
+      {
+        "partOfSpeech": "adverb",
+        "text": "Through all (especially grim, rough and difficult) conditions; in all weathers."
+      }
+    ],
+    "up in the air": [
+      {
+        "partOfSpeech": "adjective",
+        "text": "Not yet resolved, finished, answered, decided or certain."
+      },
+      {
+        "partOfSpeech": "adverb",
+        "text": "Used other than figuratively or idiomatically: see up,‎ in,‎ the,‎ air."
+      }
+    ],
+    "beat around the bush": [
+      {
+        "partOfSpeech": "verb",
+        "text": "To treat a topic, but omit its main points, often intentionally."
+      },
+      {
+        "partOfSpeech": "verb",
+        "text": "To delay or avoid talking about something difficult or unpleasant."
+      }
+    ],
+    "burn the midnight oil": [
+      {
+        "partOfSpeech": "verb",
+        "text": "To work studiously, especially late into the night."
+      }
+    ],
+    "go the extra mile": [
+      {
+        "partOfSpeech": "verb",
+        "text": "To make an extra effort; to do a particularly good job."
+      }
+    ],
+    "in hot water": [
+      {
+        "partOfSpeech": "noun",
+        "text": "A dangerous situation; trouble."
+      },
+      {
+        "partOfSpeech": "noun",
+        "text": "Fierce criticism."
+      },
+      {
+        "partOfSpeech": "noun",
+        "text": "Used other than figuratively or idiomatically: see hot,‎ water."
+      }
+    ],
+    "make ends meet": [
+      {
+        "partOfSpeech": "verb",
+        "text": "To have enough money to cover expenses; to get by financially; to get through the pay period (sufficient to meet the next payday)."
+      }
+    ],
+    "on cloud nine": [
+      {
+        "partOfSpeech": "prepositional phrase",
+        "text": "In a state of elation; very happy; blissful."
+      }
+    ],
+    "see eye to eye": [
+      {
+        "partOfSpeech": "verb",
+        "text": "To agree, especially in every respect; to concur; to get along."
+      }
+    ],
+    "take it easy": [
+      {
+        "partOfSpeech": "verb",
+        "text": "To relax or rest."
+      },
+      {
+        "partOfSpeech": "verb",
+        "text": "Synonym of go easy (“treat gently and with understanding”) .mw-parser-output .object-usage-tag{font-style:italic}.mw-parser-output .deprecated{color:var(--wikt-palette-grey-lime-8,olivedrab)}[with on ‘someone’]"
+      },
+      {
+        "partOfSpeech": "interjection",
+        "text": "A farewell."
+      }
+    ],
+    "throw in the towel": [
+      {
+        "partOfSpeech": "verb",
+        "text": "To quit; to give up."
+      }
+    ],
+    "when pigs fly": [
+      {
+        "partOfSpeech": "adverb",
+        "text": "Never."
+      }
+    ],
+    "add insult to injury": [
+      {
+        "partOfSpeech": "verb",
+        "text": "To further a loss with mockery or indignity; to worsen an already unfavorable situation."
+      }
+    ],
+    "back to square one": [
+      {
+        "partOfSpeech": "adjective",
+        "text": "Located back at the start, as after a dead end or failure."
+      },
+      {
+        "partOfSpeech": "adverb",
+        "text": "Back to the start, as after a dead end or failure."
+      }
+    ],
+    "blessing in disguise": [
+      {
+        "partOfSpeech": "noun",
+        "text": "A seeming misfortune that turns out to be for the best."
+      }
+    ],
+    "break a leg": [
+      {
+        "partOfSpeech": "interjection",
+        "text": "Good luck!; Do your best!; Said to someone wishing they perform well in a theatrical production or comparable endeavor."
+      }
+    ],
+    "by the skin of one's teeth": [
+      {
+        "partOfSpeech": "prepositional phrase",
+        "text": "Barely; closely; by a narrow margin; with nothing to spare."
+      }
+    ],
+    "get the hang of": [
+      {
+        "partOfSpeech": "verb",
+        "text": "To begin to understand or manage at a basic level; to learn to handle with some skill."
+      }
+    ],
+    "hold one's horses": [
+      {
+        "partOfSpeech": "verb",
+        "text": "To be patient; to wait."
+      },
+      {
+        "partOfSpeech": "verb",
+        "text": "Used other than figuratively or idiomatically: see hold,‎ one's,‎ horses."
+      }
+    ],
+    "jump the gun": [
+      {
+        "partOfSpeech": "verb",
+        "text": "To begin a race too soon, before the starting gun goes off."
+      },
+      {
+        "partOfSpeech": "verb",
+        "text": "To act or begin too soon or without due caution."
+      },
+      {
+        "partOfSpeech": "verb",
+        "text": "To trade securities based on information that is not yet public; to trade on inside information."
+      }
+    ],
+    "let off steam": [
+      {
+        "partOfSpeech": "verb",
+        "text": "Alternative form of blow off steam."
+      }
+    ],
+    "out of the blue": [
+      {
+        "partOfSpeech": "prepositional phrase",
+        "text": "Unexpectedly; without warning or preparation."
+      }
+    ],
+    "rain cats and dogs": [
+      {
+        "partOfSpeech": "verb",
+        "text": "To rain very heavily."
+      }
+    ],
+    "sit on the fence": [
+      {
+        "partOfSpeech": "verb",
+        "text": "To remain neutral on a certain topic, to not have a stance or opinion."
+      }
+    ],
+    "speak of the devil": [
+      {
+        "partOfSpeech": "phrase",
+        "text": "An expression sometimes used when a person mentioned in the current conversation happens to arrive on the scene."
+      }
+    ],
+    "steal someone's thunder": [
+      {
+        "partOfSpeech": "verb",
+        "text": "To appropriate someone's ideas or information, typically in order to look better at that person's expense."
+      },
+      {
+        "partOfSpeech": "verb",
+        "text": "To detract from someone's accomplishments or glory; to undermine."
+      }
+    ],
+    "turn a blind eye": [
+      {
+        "partOfSpeech": "verb",
+        "text": "To deliberately or knowingly ignore, overlook, or refuse to acknowledge something, especially when improper or unpleasant; to look the other way. .mw-parser-output .object-usage-tag{font-style:italic}.mw-parser-output .deprecated{color:var(--wikt-palette-grey-lime-8,olivedrab)}[with to]"
+      }
+    ],
+    "wild-goose chase": [
+      {
+        "partOfSpeech": "noun",
+        "text": "A futile search, a fruitless errand; a useless and often lengthy task whose execution is inordinately complex relative to the value of the outcome."
+      }
+    ],
+    "bark up the wrong tree": [
+      {
+        "partOfSpeech": "verb",
+        "text": "To take the wrong approach to a situation; to follow a false lead; to attempt to solve a problem using mistaken assumptions about its true nature."
+      }
+    ],
+    "word of mouth": [
+      {
+        "partOfSpeech": "noun",
+        "text": "The verbal means of passing on information; viva voce."
+      }
+    ],
+    "keep an eye on": [
+      {
+        "partOfSpeech": "verb",
+        "text": "To watch and pay attention to, in case of misbehaviour or mishap."
+      }
+    ],
+    "get cold feet": [
+      {
+        "partOfSpeech": "verb",
+        "text": "To become nervous about going through with something."
+      }
+    ],
+    "cry over spilled milk": [
+      {
+        "partOfSpeech": "verb",
+        "text": "To worry about unfortunate events which have already happened and which cannot be changed."
+      }
+    ]
+  }
+}

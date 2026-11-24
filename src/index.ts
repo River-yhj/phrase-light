@@ -22,7 +22,8 @@ if (isProduction && sessionSecret === "dev-secret") {
 
 app.use(
   cors({
-    origin: process.env.CLIENT_ORIGIN,
+    // 값이 비어 있어도 개발용 프론트 주소로 동작하게 한다 (credentials 요청은 정확한 출처가 필요)
+    origin: process.env.CLIENT_ORIGIN || "http://localhost:5173",
     credentials: true,
   })
 );
@@ -64,7 +65,7 @@ app.use("/api/notes", noteRouter);
 
 app.use(errorHandler);
 
-const port = Number(process.env.PORT ?? 4000);
+const port = Number(process.env.PORT || 4000);
 app.listen(port, () => {
   console.log(`phrase-light api listening on :${port}`);
 });

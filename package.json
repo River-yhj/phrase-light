@@ -7,9 +7,13 @@
     "node": ">=24"
   },
   "scripts": {
-    "dev": "tsx watch src/index.ts",
+    "postinstall": "prisma generate && npm install --prefix client",
+    "dev": "concurrently -n api,web -c blue,green \"npm:dev:api\" \"npm:dev:web\"",
+    "dev:api": "tsx watch src/index.ts",
+    "dev:web": "npm run dev --prefix client",
     "build": "tsc",
     "start": "node dist/index.js",
+    "reset": "prisma migrate reset --force",
     "prisma:migrate": "prisma migrate dev",
     "prisma:studio": "prisma studio",
     "prisma:generate": "prisma generate",
@@ -38,6 +42,7 @@
     "@types/passport": "^1.0.17",
     "@types/passport-google-oauth20": "^2.0.17",
     "@types/passport-kakao": "^1.0.3",
+    "concurrently": "^10.0.7",
     "prisma": "^6.0.0",
     "tsx": "^4.19.0",
     "typescript": "^5.6.0"

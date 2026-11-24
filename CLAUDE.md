@@ -15,6 +15,8 @@
 
 - Express 5부터 비동기 핸들러의 에러가 자동으로 에러 미들웨어까지 전달된다 — 매번 try/catch로 감쌀 필요 없음
 - multer 업로드 저장 경로는 `uploads/`이며 `.gitignore`에 의해 git에는 포함되지 않는다
-- 분석 노트는 작성자만 볼 수 있다. 남의 노트는 403이 아니라 404로 응답한다 (`requireNoteOwner`, 존재 여부도 숨김)
+- 분석 노트는 작성자만 볼 수 있다. 남의 노트 조회는 404(`requireNoteReader`), 수정·삭제는 403(`requireNoteOwner`)으로 응답한다 (기말 평가 시나리오 11번)
+- `requests.http`는 `npm run reset` 직후의 시드 id·계정 기준이다. API나 시드를 바꾸면 함께 고치고 전체 실행해 상태 코드를 확인한다
+- `npm run reset`은 연결된 DB의 모든 데이터를 지운다. 실행 전에 `.env`가 어느 DB를 가리키는지 확인한다
 - 문장 분석 규칙은 `src/lib/analyzer.ts`에만 둔다. 규칙을 바꾸면 `src/lib/analyzer.test.ts`도 함께 고치고 `npm test`를 돌린다
 - 세션 기반 로그인과 Google/Kakao OAuth가 공존하므로, 인증 미들웨어는 `req.isAuthenticated()` 기준으로 통일한다

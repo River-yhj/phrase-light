@@ -1,120 +1,107 @@
 /**
- * 기본 사전 시드 — `npm run seed`
+ * 시드 데이터 — `npm run reset`(DB 초기화 → migrations → 이 파일) 또는 `npm run seed`
  *
- * 문장 분석기는 사전에 등록된 단어·숙어만 찾을 수 있다. 처음 써 보는 사람도 분석 결과를 볼 수 있도록
- * 자주 쓰는 영어 숙어·표현을 미리 등록해 둔다.
- *
- * - API(POST /api/words)와 같은 find-or-create(lib/wordEntries.ts)를 써서 Wiktionary 뜻을 실제로 가져온다.
- * - 이미 있는 단어는 건너뛴다. 여러 번 실행해도 중복되지 않고, 아무것도 지우지 않는다.
- * - 등록자는 시드 전용 사용자(provider "seed")다. 이메일·비밀번호가 없어 로그인할 수 없다.
- * - Wiktionary에 부담을 주지 않도록 새로 등록할 때만 요청하고, 요청 사이에 잠깐 쉰다.
- * - 뜻을 못 가져온 단어(타임아웃 등)는 끝에 목록으로 알려 준다. 단어 상세 화면을 열 때 다시 조회해 채운다.
+ * - 기본 사전 54개: 문장 분석기는 사전에 등록된 표현만 찾으므로 미리 넣어 둔다.
+ *   뜻은 Wiktionary(CC BY-SA)에서 받아 prisma/seed-dictionary.json에 고정했다.
+ *   평가 환경의 네트워크와 상관없이 항상 같은 결과가 나오도록 시드 때는 외부 API를 부르지 않는다.
+ * - 테스트 사용자 A·B: requests.http와 화면 평가용. 비밀번호는 bcrypt로 저장한다 (실제 계정이 아님).
+ * - 분석 노트: id를 고정해 requests.http가 npm run reset 직후 바로 쓸 수 있게 한다.
+ * - 있는 데이터는 덮어쓰거나 지우지 않는다. 지우는 일은 `npm run reset`만 한다.
  */
 import "dotenv/config";
+import { readFileSync } from "node:fs";
+import { Prisma } from "@prisma/client";
+import { buildPhraseIndex, findPhrases } from "../src/lib/analyzer.js";
+import { hashPassword } from "../src/lib/auth.js";
 import { prisma } from "../src/lib/prisma.js";
-import { findOrCreateWordEntry, normalizeWord } from "../src/lib/wordEntries.js";
+import { normalizeWord } from "../src/lib/wordEntries.js";
 
-const SEED_USER = { provider: "seed", providerId: "dictionary", name: "PhraseLight 기본 사전" } as const;
+const DICTIONARY_USER = { provider: "seed", providerId: "dictionary", name: "PhraseLight 기본 사전" } as const;
 
-const DELAY_MS = 300;
+/** 테스트 전용 계정 — 설명 문서와 requests.http에 같은 값을 적는다 */
+const TEST_PASSWORD = "pass1234";
+const TEST_USERS = [
+  { id: "seed-user-a", email: "usera@phraselight.test", name: "사용자 A" },
+  { id: "seed-user-b", email: "userb@phraselight.test", name: "사용자 B" },
+] as const;
 
-/**
- * Wiktionary 표제어 형태 그대로 쓴다 (one's·someone's 자리 표시 포함 — 분석기가 his·her·John's 등과 맞춘다).
- * 문장 분석기 시연에 쓰기 좋은, 일상 글에 자주 나오는 숙어 위주로 골랐다.
- */
-const SEED_WORDS = [
-  "soapbox",
-  "kick the bucket",
-  "spill the beans",
-  "break the ice",
-  "lose one's temper",
-  "piece of cake",
-  "hit the sack",
-  "under the weather",
-  "once in a blue moon",
-  "cost an arm and a leg",
-  "let the cat out of the bag",
-  "bite the bullet",
-  "call it a day",
-  "cut corners",
-  "get out of hand",
-  "hang in there",
-  "hit the nail on the head",
-  "miss the boat",
-  "on the ball",
-  "pull someone's leg",
-  "last straw",
-  "through thick and thin",
-  "up in the air",
-  "beat around the bush",
-  "burn the midnight oil",
-  "go the extra mile",
-  "in hot water",
-  "make ends meet",
-  "on cloud nine",
-  "see eye to eye",
-  "take it easy",
-  "throw in the towel",
-  "when pigs fly",
-  "add insult to injury",
-  "back to square one",
-  "blessing in disguise",
-  "break a leg",
-  "by the skin of one's teeth",
-  "get the hang of",
-  "hold one's horses",
-  "jump the gun",
-  "let off steam",
-  "out of the blue",
-  "rain cats and dogs",
-  "sit on the fence",
-  "speak of the devil",
-  "steal someone's thunder",
-  "turn a blind eye",
-  "wild-goose chase",
-  "bark up the wrong tree",
-  "word of mouth",
-  "keep an eye on",
-  "get cold feet",
-  "cry over spilled milk",
-];
+const SEED_NOTES = [
+  {
+    id: "seed-note-a-1",
+    userId: "seed-user-a",
+    title: "Workshop Reading",
+    text: "On the first day of the workshop, nobody wanted to speak. Then Daniel told a silly story, and that finally broke the ice.",
+  },
+  {
+    id: "seed-note-a-2",
+    userId: "seed-user-a",
+    title: "Project Diary",
+    text: "A short joke can break the ice. The project was hard, but we decided to bite the bullet. Our report hit the nail on the head.",
+  },
+  {
+    id: "seed-note-b-1",
+    userId: "seed-user-b",
+    title: "Office Story",
+    text: "My old printer finally kicked the bucket, so we had to call it a day.",
+  },
+] as const;
 
-const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+type SeedDictionary = { words: Record<string, Prisma.InputJsonValue | null> };
+
+function readDictionary(): SeedDictionary {
+  const url = new URL("./seed-dictionary.json", import.meta.url);
+  return JSON.parse(readFileSync(url, "utf8")) as SeedDictionary;
+}
+
+/** "lose one's temper" → "seed-word-lose-one-s-temper" (requests.http에서 쓰는 고정 id) */
+function seedWordId(word: string): string {
+  return `seed-word-${word.replace(/[^a-z0-9]+/g, "-")}`;
+}
 
 async function main(): Promise<void> {
-  const seedUser = await prisma.user.upsert({
-    where: { provider_providerId: { provider: SEED_USER.provider, providerId: SEED_USER.providerId } },
-    update: { name: SEED_USER.name },
-    create: { ...SEED_USER },
+  const dictionaryUser = await prisma.user.upsert({
+    where: { provider_providerId: { provider: DICTIONARY_USER.provider, providerId: DICTIONARY_USER.providerId } },
+    update: {},
+    create: { ...DICTIONARY_USER },
   });
 
-  let created = 0;
-  let existing = 0;
-  const missingDefinitions: string[] = [];
+  const passwordHash = await hashPassword(TEST_PASSWORD);
+  for (const user of TEST_USERS) {
+    await prisma.user.upsert({
+      where: { email: user.email },
+      update: {},
+      create: { ...user, passwordHash, provider: "local" },
+    });
+  }
 
-  for (const [index, raw] of SEED_WORDS.entries()) {
+  // update: {} — 이미 있는 단어의 뜻은 절대 덮어쓰지 않는다 (definitions 고정 원칙)
+  const entries = Object.entries(readDictionary().words);
+  for (const [raw, definitions] of entries) {
     const word = normalizeWord(raw);
-    const progress = `[${index + 1}/${SEED_WORDS.length}]`;
-    const { entry, created: isNew } = await findOrCreateWordEntry(word, seedUser.id);
-
-    if (isNew) {
-      created += 1;
-      console.log(`${progress} 등록  ${word}`);
-      await sleep(DELAY_MS);
-    } else {
-      existing += 1;
-      console.log(`${progress} 있음  ${word}`);
-    }
-    if (entry.definitions === null) missingDefinitions.push(word);
+    await prisma.wordEntry.upsert({
+      where: { word },
+      update: {},
+      create: { id: seedWordId(word), word, definitions: definitions ?? Prisma.DbNull, userId: dictionaryUser.id },
+    });
   }
 
-  console.log(`\n완료: 새로 등록 ${created}개, 이미 있음 ${existing}개 (전체 ${SEED_WORDS.length}개)`);
-  if (missingDefinitions.length > 0) {
-    console.log(
-      `뜻을 아직 못 가져온 단어 ${missingDefinitions.length}개 — 단어 상세 화면을 열 때 다시 조회합니다:\n  ` +
-        missingDefinitions.join(", ")
-    );
+  // 노트의 찾은 표현은 API와 같은 분석기로 계산한다
+  const index = buildPhraseIndex(await prisma.wordEntry.findMany({ select: { id: true, word: true } }));
+  for (const note of SEED_NOTES) {
+    const matches = findPhrases(note.text, index).map(({ entryId, matchedText, start, end }) => ({
+      wordEntryId: entryId,
+      matchedText,
+      start,
+      end,
+    }));
+    await prisma.note.upsert({
+      where: { id: note.id },
+      update: {},
+      create: { ...note, matches: { createMany: { data: matches } } },
+    });
   }
+
+  console.log(`시드 완료: 사전 ${entries.length}개, 테스트 사용자 ${TEST_USERS.length}명, 노트 ${SEED_NOTES.length}개`);
 }
 
 main()

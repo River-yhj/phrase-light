@@ -134,7 +134,7 @@ export async function listNotes(req: Request, res: Response): Promise<void> {
 
 /**
  * GET /api/notes/:id — 원문 + 찾은 표현(원문 순서)
- * 미들웨어 순서: requireAuth → requireNoteOwner(남의 노트는 404) → getNote
+ * 미들웨어 순서: requireAuth → requireNoteReader(남의 노트는 404) → getNote
  */
 export async function getNote(req: Request<IdParams>, res: Response): Promise<void> {
   const note = await prisma.note.findUnique({ where: { id: req.params.id }, include: noteDetailInclude });

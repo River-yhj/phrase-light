@@ -26,7 +26,7 @@
 | `POST /api/analyze` | 글에서 등록된 표현 찾기 (`{ text }`, 최대 5,000자) | 불필요 |
 | `GET /api/notes?q=` | 내 노트 목록 (제목 검색) | 필요 |
 | `POST /api/notes` | 노트 작성 (multipart: `title`, `text`, 선택 `image`) | 필요 |
-| `GET` · `PATCH` · `DELETE /api/notes/:id` | 노트 조회·수정·삭제 (남의 노트는 404) | 필요 |
+| `GET` · `PATCH` · `DELETE /api/notes/:id` | 노트 조회·수정·삭제 (남의 노트 조회 404, 수정·삭제 403) | 필요 |
 
 ## 기술 스택
 
@@ -40,22 +40,17 @@ Node.js 24 · TypeScript · Express 5 · Prisma + Supabase(PostgreSQL) · Passpo
 
 ## 로컬 실행
 
-백엔드를 먼저 켜고, 새 터미널에서 프론트엔드를 켭니다. Node.js 24 이상이 필요합니다 (`package.json`의 `engines` 기준).
+저장소 루트에서 명령 하나로 백엔드(4000)와 프론트엔드(5173)를 함께 설치·실행합니다. Node.js 24 이상이 필요합니다.
 
 ```bash
-# 1) 백엔드 — 저장소 루트, http://localhost:4000
-cp .env.example .env   # 값 채우기 (CLIENT_ORIGIN=http://localhost:5173 은 그대로 둘 것)
-npm install
-npm run prisma:migrate
-npm run seed            # 기본 사전(숙어 54개) — 문장 분석기가 찾을 표현
-npm run dev
-
-# 2) 프론트엔드 — 새 터미널에서 client/, http://localhost:5173
-cd client
-cp .env.example .env   # VITE_API_URL=http://localhost:4000
-npm install
-npm run dev
+cp .env.example .env   # DATABASE_URL, DIRECT_URL, SESSION_SECRET 채우기
+npm install            # client/ 의존성과 Prisma Client까지 함께 준비
+npm run reset          # 주의: 연결된 DB의 모든 데이터를 지우고 migrations + 시드 실행
+npm run dev            # http://localhost:5173
 ```
+
+- 시드 테스트 계정: `usera@phraselight.test`, `userb@phraselight.test` (비밀번호 `pass1234`)
+- API 확인: `npm run reset` 후 `requests.http`를 첫 요청부터 차례로 실행 (VS Code REST Client)
 
 - 프론트는 Vite 프록시 없이 `VITE_API_URL`로 백엔드에 직접 요청하고, 백엔드가 CORS로 `CLIENT_ORIGIN`을 허용합니다.
   그래서 프론트 포트는 5173으로 고정돼 있고(`strictPort`), 5173이 이미 사용 중이면 다른 포트로 넘어가지 않고 실패합니다.
@@ -67,10 +62,8 @@ npm run dev
 npm run seed   # 저장소 루트에서 — 백엔드 .env의 DB에 기본 사전을 넣는다
 ```
 
-- 자주 쓰는 영어 숙어·표현 54개를 사전에 등록합니다. 문장 분석기는 등록된 표현만 찾으므로 처음 한 번은 실행해 두세요. 단어 뜻은 Wiktionary에서 실제로 가져옵니다
-  (요청 사이에 잠깐씩 쉬어서 1~2분쯤 걸립니다).
-- 이미 있는 단어는 건너뜁니다. 여러 번 실행해도 중복되지 않고, 아무것도 지우지 않습니다.
-- 등록자는 시드 전용 사용자(로그인 불가)입니다.
+- 숙어·표현 54개, 테스트 사용자 2명, 분석 노트 3개를 넣습니다. 뜻은 Wiktionary(CC BY-SA)에서 받아 `prisma/seed-dictionary.json`에 고정해서 시드 때 외부 API를 부르지 않습니다.
+- 이미 있는 데이터는 건너뜁니다. 여러 번 실행해도 중복되지 않고, 아무것도 지우지 않습니다.
 
 ### 테스트
 
