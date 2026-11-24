@@ -419,7 +419,7 @@ etymonline 같은 어원 사전에서 출발했지만, "학술적으로 검증�
 - **시드**: 테스트 사용자 A·B(bcrypt), 고정 id 노트 3개, 사전 54개. 뜻은 Wiktionary에서 한 번 받아 `prisma/seed-dictionary.json`(CC BY-SA)에 고정해 평가 네트워크의 영향을 없앴다.
 - **`requests.http`**: 필수 01~15 + 고유 기능 16~27. 채점 고유 기능은 제안서의 사전 연동·문장 분석·용례다. OCR·PDF는 브라우저 기능이라 요청으로 확인할 수 없어 설명 문서의 "제안서와 달라진 내용"에 적는다.
 - **확인**: git 추적 파일만 새 폴더에 복사하고 `.env`는 임시 로컬 Postgres만 가리키게 해서 `npm install`, `migrate deploy` + 시드, `npm run dev`를 실행했다. `requests.http` 27개와 응답 내용 6개, `client/.env` 없는 시드 계정 로그인, 노트 화면 회귀 41개 통과.
-  **`npm run reset` 명령 자체는 아직 실행하지 못했다** — Prisma가 AI 에이전트의 실행을 막고 사용자의 명시적 동의를 요구한다.
+  `npm run reset`은 Prisma가 AI 에이전트의 실행을 막아 사용자가 직접 실행했다 (2026-11-24, Supabase). 실행 후 DB 조회로 migrations 5개 적용, 사전 54개(뜻 누락 0), 고정 id 노트 3개, 시드 A·B 비밀번호 일치를 확인했다.
 
 ## 기본 사전 시드 (2026-11-10 교체)
 
