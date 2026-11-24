@@ -430,6 +430,12 @@ mark.phrase {
   cursor: pointer;
 }
 
+/* 한 단어는 옅게 — 숙어(phrase--idiom)가 글에서 먼저 눈에 띄게 한다 */
+.phrase--word {
+  background: transparent;
+  border-bottom: 1px dotted var(--accent);
+}
+
 .phrase--button:hover,
 .phrase--button.is-selected {
   color: #fff;
@@ -493,6 +499,10 @@ mark.phrase {
   font-size: 0.9rem;
   font-weight: 600;
   color: var(--accent);
+}
+
+.found-list__more {
+  margin-top: 12px;
 }
 
 .analyze__save {

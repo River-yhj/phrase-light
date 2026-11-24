@@ -12,7 +12,9 @@
  *     oneself ↔ myself 등, someone·something ↔ 아무 단어 하나.
  *   - 숙어의 단어 사이에는 공백이나 하이픈만 올 수 있다 (쉼표·마침표를 건너 맞추지 않는다).
  *   - 표현이 겹치면 단어 수가 더 많은 숙어를 남긴다 (break the ice 안의 ice는 따로 잡지 않음).
+ *   - 한 단어 표제어는 원문이 그 단어이거나 활용형일 때만 찾고, 아주 흔한 기본 단어는 표시하지 않는다.
  */
+import { BASIC_WORDS, INFLECTED_FORMS } from "./basicWords.js";
 
 /** 한 번에 분석할 수 있는 글의 최대 길이 — 분석 노트 원문 제한과 같다 */
 export const MAX_ANALYZE_TEXT_LENGTH = 5_000;
@@ -49,6 +51,8 @@ export type PhraseIndex = {
   byFirstForm: Map<string, IndexedEntry[]>;
   /** 첫 토큰이 자리 표시인 표제어 (모든 위치에서 확인한다) */
   placeholderFirst: IndexedEntry[];
+  /** 하이라이트하지 않는 아주 흔한 단어 */
+  basicWords: ReadonlySet<string>;
   size: number;
 };
 
@@ -262,8 +266,19 @@ function matchesPattern(pattern: Pattern, token: Token): boolean {
   }
 }
 
-/** 등록된 단어 목록으로 색인을 만든다. 표제어에서 토큰을 하나도 못 뽑으면 건너뛴다 */
-export function buildPhraseIndex(entries: PhraseEntry[]): PhraseIndex {
+/**
+ * 등록된 단어 목록으로 색인을 만든다. 표제어에서 토큰을 하나도 못 뽑으면 건너뛴다.
+ *
+ * 한 단어 표제어는 숙어보다 엄격하게 맞춘다 — 원문이 그 단어이거나 그 단어의 활용형일 때만 찾는다.
+ * 숙어처럼 양쪽 후보를 겹쳐 보면 thing의 후보 "the"가 원문 the와 맞는 오탐이 생기고,
+ * someone 같은 단어가 자리 표시로 해석되면 모든 단어와 맞는다.
+ * 아주 흔한 기본 단어(basicWords)는 하이라이트하지 않는다. 사전 검색과 상세에는 그대로 남는다.
+ */
+export function buildPhraseIndex(
+  entries: PhraseEntry[],
+  basicWords: ReadonlySet<string> = BASIC_WORDS,
+  inflectedForms: ReadonlySet<string> = INFLECTED_FORMS
+): PhraseIndex {
   const byFirstForm = new Map<string, IndexedEntry[]>();
   const placeholderFirst: IndexedEntry[] = [];
   let size = 0;
@@ -271,7 +286,10 @@ export function buildPhraseIndex(entries: PhraseEntry[]): PhraseIndex {
   for (const { id, word } of entries) {
     const tokens = tokenize(word).map((token) => token.norm);
     if (tokens.length === 0) continue;
-    const patterns = tokens.map(toPattern);
+    // 활용형 표제어(looked, walked)는 색인에서 빼서 원문이 원형(look, walk)의 규칙을 따르게 한다
+    if (tokens.length === 1 && (basicWords.has(tokens[0]) || inflectedForms.has(tokens[0]))) continue;
+    const patterns: Pattern[] =
+      tokens.length === 1 ? [{ kind: "word", forms: new Set(tokens) }] : tokens.map(toPattern);
     const entry: IndexedEntry = { id, word, patterns };
     size += 1;
 
@@ -286,7 +304,7 @@ export function buildPhraseIndex(entries: PhraseEntry[]): PhraseIndex {
       else byFirstForm.set(form, [entry]);
     }
   }
-  return { byFirstForm, placeholderFirst, size };
+  return { byFirstForm, placeholderFirst, basicWords, size };
 }
 
 /** tokens[from]부터 표제어가 이어지는지 확인하고, 맞으면 마지막 토큰 위치를 돌려준다 */
@@ -312,14 +330,20 @@ export function findPhrases(text: string, index: PhraseIndex): PhraseMatch[] {
       for (const entry of index.byFirstForm.get(form) ?? []) pool.add(entry);
     }
     for (const entry of pool) {
+      // 원문 단어 자체가 기본 단어면 다른 한 단어 표제어로 잘못 잡지 않는다 (need → nee 등)
+      if (entry.patterns.length === 1 && index.basicWords.has(tokens[i].norm)) continue;
       const to = matchAt(entry, tokens, i, text);
       if (to !== null) candidates.push({ entry, from: i, to });
     }
   }
 
-  // 겹치면 긴 숙어 우선: 단어 수 → 글자 수 → 앞에 나온 것 순으로 고르고, 이미 쓰인 토큰과 겹치면 버린다
+  // 겹치면 긴 숙어 우선: 단어 수 → 글자 수 → 원문과 똑같은 표제어 → 앞에 나온 것 순으로 고르고,
+  // 이미 쓰인 토큰과 겹치면 버린다 (feed는 활용형 후보 fee보다 표제어 feed를 고른다)
   const span = (c: (typeof candidates)[number]) => tokens[c.to].end - tokens[c.from].start;
-  candidates.sort((a, b) => b.to - b.from - (a.to - a.from) || span(b) - span(a) || a.from - b.from);
+  const exact = (c: (typeof candidates)[number]) => (c.from === c.to && tokens[c.from].norm === c.entry.word ? 1 : 0);
+  candidates.sort(
+    (a, b) => b.to - b.from - (a.to - a.from) || span(b) - span(a) || exact(b) - exact(a) || a.from - b.from
+  );
   const used = new Array<boolean>(tokens.length).fill(false);
   const chosen: typeof candidates = [];
   for (const candidate of candidates) {

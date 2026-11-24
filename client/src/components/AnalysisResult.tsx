@@ -27,7 +27,10 @@ export default function AnalysisResult({
   const [selected, setSelected] = useState<number | null>(null)
   const ranges = matches.map((match, index) => ({ ...match, index }))
   const selectedMatch = selected === null ? null : (matches[selected] ?? null)
-  const found = groupByWord(matches)
+  const [showAll, setShowAll] = useState(false)
+  // 숙어를 먼저 보여주고, 긴 글에서 단어 목록이 화면을 다 차지하지 않게 처음에는 일부만 보여준다
+  const found = groupByWord(matches).sort((a, b) => Number(isIdiom(b.match.word)) - Number(isIdiom(a.match.word)))
+  const visible = showAll ? found : found.slice(0, FOUND_PREVIEW)
 
   return (
     <div className="analysis">
@@ -42,7 +45,7 @@ export default function AnalysisResult({
           renderMark={(segment, range) => (
             <button
               type="button"
-              className={`phrase phrase--button${selected === range.index ? ' is-selected' : ''}`}
+              className={`phrase phrase--button ${isIdiom(range.word) ? 'phrase--idiom' : 'phrase--word'}${selected === range.index ? ' is-selected' : ''}`}
               aria-pressed={selected === range.index}
               title={range.word}
               onClick={() => setSelected(selected === range.index ? null : range.index)}
@@ -67,7 +70,7 @@ export default function AnalysisResult({
 
           <h2 className="section-title">찾은 표현</h2>
           <ul className="found-list">
-            {found.map(({ match, count }) => (
+            {visible.map(({ match, count }) => (
               <li key={match.wordId}>
                 <Link to={`/words/${match.wordId}`} className="word-card">
                   <span className="word-card__word">
@@ -81,10 +84,23 @@ export default function AnalysisResult({
               </li>
             ))}
           </ul>
+          {found.length > FOUND_PREVIEW && (
+            <button type="button" className="button button--small button--ghost found-list__more" onClick={() => setShowAll(!showAll)}>
+              {showAll ? '접기' : `나머지 ${found.length - FOUND_PREVIEW}개 더 보기`}
+            </button>
+          )}
         </>
       )}
     </div>
   )
+}
+
+/** 찾은 표현 목록에서 처음에 보여줄 개수 */
+const FOUND_PREVIEW = 20
+
+/** 표제어가 두 단어 이상이면 숙어로 보고 더 진하게 표시한다 (wild-goose chase, kick the bucket) */
+function isIdiom(word: string): boolean {
+  return /[\s-]/.test(word)
 }
 
 /** 같은 표현을 한 번만 보여주기 위한 묶음 — 처음 나온 순서 유지 */

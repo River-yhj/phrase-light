@@ -101,6 +101,49 @@ describe("findPhrases", () => {
   });
 });
 
+describe("한 단어 표제어", () => {
+  const words = ["thing", "the", "feed", "fee", "someone", "walk", "kick the bucket"].map((word, i) => ({
+    id: `s${i}`,
+    word,
+  }));
+  const wordIndex = buildPhraseIndex(words, new Set(["the"]));
+  const foundWords = (text: string) => findPhrases(text, wordIndex).map((m) => [m.word, m.matchedText]);
+
+  it("활용형을 원형 표제어로 찾는다", () => {
+    assert.deepEqual(foundWords("He walked"), [["walk", "walked"]]);
+  });
+
+  it("thing의 후보 the 때문에 원문 the를 thing으로 잡지 않는다", () => {
+    assert.deepEqual(foundWords("the"), []);
+  });
+
+  it("원문과 똑같은 표제어를 활용형 후보보다 우선한다", () => {
+    assert.deepEqual(foundWords("feed"), [["feed", "feed"]]);
+  });
+
+  it("someone 표제어를 자리 표시로 해석하지 않는다", () => {
+    assert.deepEqual(foundWords("hello someone"), [["someone", "someone"]]);
+  });
+
+  it("활용형 표제어 대신 원형으로 찾고, 원형이 기본 단어면 표시하지 않는다", () => {
+    const forms = [
+      { id: "f1", word: "walk" },
+      { id: "f2", word: "walked" },
+      { id: "f3", word: "look" },
+      { id: "f4", word: "looked" },
+    ];
+    const formIndex = buildPhraseIndex(forms, new Set(["look"]), new Set(["walked", "looked"]));
+    assert.deepEqual(
+      findPhrases("He walked and looked", formIndex).map((m) => [m.word, m.matchedText]),
+      [["walk", "walked"]]
+    );
+  });
+
+  it("기본 단어는 표시하지 않아도 숙어 안에서는 찾는다", () => {
+    assert.deepEqual(foundWords("He kicked the bucket"), [["kick the bucket", "kicked the bucket"]]);
+  });
+});
+
 describe("lemmaCandidates", () => {
   it("규칙 활용형의 원형 후보를 만든다", () => {
     for (const [form, base] of [

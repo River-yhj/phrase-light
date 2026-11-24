@@ -51,6 +51,8 @@ const NAMED_ENTITIES: Record<string, string> = {
 /** definition에 섞인 HTML 태그를 지우고 엔티티를 풀어 평문으로 만든다 */
 export function htmlToPlainText(html: string): string {
   return html
+    // <style>·<script>는 태그만 지우면 안의 CSS·코드가 뜻에 남으므로 내용까지 지운다
+    .replace(/<(style|script)\b[^>]*>[\s\S]*?<\/\1>/gi, "")
     .replace(/<[^>]*>/g, "")
     .replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (entity, code: string) => {
       if (code[0] === "#") {

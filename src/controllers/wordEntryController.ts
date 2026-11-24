@@ -32,23 +32,45 @@ export async function createWordEntry(req: Request, res: Response): Promise<void
   res.status(created ? 201 : 200).json({ word: entry, created });
 }
 
-/** GET /api/words?q=검색어 — q가 없으면 최근 등록순 */
+const wordSummarySelect = { id: true, word: true, definitions: true, createdAt: true } as const;
+
+/**
+ * GET /api/words?q=검색어 — q가 없으면 최근 등록순.
+ * q가 있으면 그 말로 시작하는 단어(정확히 같은 단어가 맨 앞)를 먼저, 남은 자리에 그 말을 포함한 단어를 보여준다.
+ * 사전이 커도 "ice"를 찾았을 때 accomplice 같은 단어에 밀려 ice가 잘리지 않게 한다.
+ */
 export async function searchWordEntries(req: Request, res: Response): Promise<void> {
   const q = readTrimmedString(req.query, "q");
 
-  const words = await prisma.wordEntry.findMany({
-    where: q ? { word: { contains: normalizeWord(q) } } : undefined,
-    orderBy: q ? { word: "asc" } : { createdAt: "desc" },
-    take: SEARCH_LIMIT,
-    select: {
-      id: true,
-      word: true,
-      definitions: true,
-      createdAt: true,
-    },
-  });
+  if (!q) {
+    const words = await prisma.wordEntry.findMany({
+      orderBy: { createdAt: "desc" },
+      take: SEARCH_LIMIT,
+      select: wordSummarySelect,
+    });
+    res.json({ words });
+    return;
+  }
 
-  res.json({ words });
+  const term = normalizeWord(q);
+  const startsWith = await prisma.wordEntry.findMany({
+    where: { word: { startsWith: term } },
+    orderBy: { word: "asc" },
+    take: SEARCH_LIMIT,
+    select: wordSummarySelect,
+  });
+  const remaining = SEARCH_LIMIT - startsWith.length;
+  const contains =
+    remaining > 0
+      ? await prisma.wordEntry.findMany({
+          where: { word: { contains: term }, NOT: { word: { startsWith: term } } },
+          orderBy: { word: "asc" },
+          take: remaining,
+          select: wordSummarySelect,
+        })
+      : [];
+
+  res.json({ words: [...startsWith, ...contains] });
 }
 
 /**

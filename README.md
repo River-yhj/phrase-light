@@ -62,7 +62,7 @@ npm run dev            # http://localhost:5173
 npm run seed   # 저장소 루트에서 — 백엔드 .env의 DB에 기본 사전을 넣는다
 ```
 
-- 숙어·표현 54개, 테스트 사용자 2명, 분석 노트 3개를 넣습니다. 뜻은 Wiktionary(CC BY-SA)에서 받아 `prisma/seed-dictionary.json`에 고정해서 시드 때 외부 API를 부르지 않습니다.
+- 자주 쓰는 영어 단어와 숙어 1만 개, 테스트 사용자 2명, 분석 노트 3개를 넣습니다. 뜻은 Wiktionary(CC BY-SA)에서 받아 `prisma/seed-dictionary.json`에 고정해서 시드 때 외부 API를 부르지 않습니다.
 - 이미 있는 데이터는 건너뜁니다. 여러 번 실행해도 중복되지 않고, 아무것도 지우지 않습니다.
 
 ### 테스트

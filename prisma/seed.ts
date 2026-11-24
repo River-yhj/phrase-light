@@ -1,7 +1,7 @@
 /**
  * 시드 데이터 — `npm run reset`(DB 초기화 → migrations → 이 파일) 또는 `npm run seed`
  *
- * - 기본 사전 54개: 문장 분석기는 사전에 등록된 표현만 찾으므로 미리 넣어 둔다.
+ * - 기본 사전 1만 개(자주 쓰는 영어 단어 + 숙어 54개): 문장 분석기는 사전에 등록된 표현만 찾으므로 미리 넣어 둔다.
  *   뜻은 Wiktionary(CC BY-SA)에서 받아 prisma/seed-dictionary.json에 고정했다.
  *   평가 환경의 네트워크와 상관없이 항상 같은 결과가 나오도록 시드 때는 외부 API를 부르지 않는다.
  * - 테스트 사용자 A·B: requests.http와 화면 평가용. 비밀번호는 bcrypt로 저장한다 (실제 계정이 아님).
@@ -16,7 +16,9 @@ import { hashPassword } from "../src/lib/auth.js";
 import { prisma } from "../src/lib/prisma.js";
 import { normalizeWord } from "../src/lib/wordEntries.js";
 
-const DICTIONARY_USER = { provider: "seed", providerId: "dictionary", name: "PhraseLight 기본 사전" } as const;
+const WORD_BATCH_SIZE = 1_000;
+
+const DICTIONARY_USER ={ provider: "seed", providerId: "dictionary", name: "PhraseLight 기본 사전" } as const;
 
 /** 테스트 전용 계정 — 설명 문서와 requests.http에 같은 값을 적는다 */
 const TEST_PASSWORD = "pass1234";
@@ -74,15 +76,15 @@ async function main(): Promise<void> {
     });
   }
 
-  // update: {} — 이미 있는 단어의 뜻은 절대 덮어쓰지 않는다 (definitions 고정 원칙)
+  // 1만 개를 한 건씩 넣으면 클라우드 DB에서 오래 걸리므로 묶어서 넣는다.
+  // skipDuplicates — 이미 있는 단어의 뜻은 절대 덮어쓰지 않는다 (definitions 고정 원칙)
   const entries = Object.entries(readDictionary().words);
-  for (const [raw, definitions] of entries) {
-    const word = normalizeWord(raw);
-    await prisma.wordEntry.upsert({
-      where: { word },
-      update: {},
-      create: { id: seedWordId(word), word, definitions: definitions ?? Prisma.DbNull, userId: dictionaryUser.id },
+  for (let from = 0; from < entries.length; from += WORD_BATCH_SIZE) {
+    const data = entries.slice(from, from + WORD_BATCH_SIZE).map(([raw, definitions]) => {
+      const word = normalizeWord(raw);
+      return { id: seedWordId(word), word, definitions: definitions ?? Prisma.DbNull, userId: dictionaryUser.id };
     });
+    await prisma.wordEntry.createMany({ data, skipDuplicates: true });
   }
 
   // 노트의 찾은 표현은 API와 같은 분석기로 계산한다
