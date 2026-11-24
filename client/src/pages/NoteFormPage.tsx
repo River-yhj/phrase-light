@@ -14,9 +14,12 @@ import {
   type NoteDetail,
 } from '../api'
 import { readAnalyzeDraft } from '../analyzeDraft'
+import ImportStatus from '../components/ImportStatus'
 import { ErrorMessage, Loading } from '../components/Status'
 import { countChars } from '../format'
+import { ImportFailed, checkImportFile, importNotice } from '../textImport'
 import { useAsync } from '../useAsync'
+import { useTextImport } from '../useTextImport'
 
 /**
  * 분석 노트 등록(/notes/new)·수정(/notes/:id/edit) — 같은 폼을 쓴다.
@@ -108,13 +111,58 @@ function NoteForm({
   const [image, setImage] = useState<ImageChange>({ kind: 'keep' })
   const [error, setError] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
+  // 사진·PDF에서 영어 글 가져오기 (진행 상태·취소·화면 떠날 때 정리는 훅이 맡는다)
+  const textImport = useTextImport()
+  const importing = textImport.progress !== null
+  const [notice, setNotice] = useState<string | null>(null)
 
   const titleLength = countChars(title)
   const textLength = countChars(text)
 
+  /** 지금 화면에 보이는 사진 — 새로 고른 파일, 또는 수정 중인 노트에 붙어 있는 사진 */
+  const photo: File | string | null =
+    image.kind === 'replace' ? image.file : image.kind === 'keep' ? currentImageUrl : null
+
+  /** 출처 사진 또는 PDF에서 글을 읽어 영어 글 칸을 채운다. 칸에 글이 있으면 먼저 묻는다 */
+  async function importInto(getFile: (signal: AbortSignal) => Promise<Blob> | Blob) {
+    if (importing) return
+    if (text.trim() && !window.confirm('영어 글 칸에 이미 글이 있습니다. 가져온 글로 바꿀까요?')) return
+    setError(null)
+    setNotice(null)
+    try {
+      const result = await textImport.run(getFile, MAX_ANALYZE_TEXT_LENGTH)
+      if (!result) return // 취소
+      if (!result.text) {
+        setError('영어 글자를 찾지 못했습니다. 글자가 선명한 사진이나 글이 들어 있는 PDF인지 확인해 주세요.')
+        return
+      }
+      setText(result.text)
+      setNotice(importNotice(result, 'note'))
+    } catch (caught) {
+      setError(caught instanceof ImportFailed ? caught.message : '글을 가져오지 못했습니다. 다시 시도해 주세요.')
+    }
+  }
+
+  function handleReadPhoto() {
+    if (!photo) return
+    void importInto((signal) => (typeof photo === 'string' ? fetchImage(photo, signal) : photo))
+  }
+
+  function handlePdf(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0]
+    event.target.value = '' // 같은 파일을 다시 골라도 change가 일어나도록
+    if (!file) return
+    const invalid = file.type === 'application/pdf' ? checkImportFile(file) : 'PDF 파일만 고를 수 있습니다.'
+    if (invalid) {
+      setError(invalid)
+      return
+    }
+    void importInto(() => file)
+  }
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (pending) return
+    if (pending || importing) return
     const invalid = validate(title, text)
     if (invalid) {
       setError(invalid)
@@ -151,6 +199,43 @@ function NoteForm({
         </span>
       </div>
 
+      {/* 사진 → (글자 가져오기) → 영어 글 순서로 둔다 */}
+      <ImageField
+        currentImageUrl={currentImageUrl}
+        image={image}
+        onChange={setImage}
+        onError={setError}
+        disabled={importing}
+      />
+
+      {/* 영어 글 가져오기 — 출처 사진(있을 때) 또는 PDF(저장하지 않고 글만 꺼냄) */}
+      <div className="import">
+        {textImport.progress ? (
+          <ImportStatus progress={textImport.progress} onCancel={textImport.cancel} />
+        ) : (
+          <>
+            {photo !== null && (
+              <button type="button" className="button button--small" onClick={handleReadPhoto} disabled={pending}>
+                사진에서 영어 글 가져오기
+              </button>
+            )}
+            <label className={`button button--small button--ghost${pending ? ' is-disabled' : ''}`}>
+              PDF에서 영어 글 가져오기
+              <input
+                type="file"
+                accept="application/pdf"
+                onChange={handlePdf}
+                className="visually-hidden"
+                disabled={pending}
+              />
+            </label>
+            <p className="import__hint">
+              사진은 인쇄된 글자가 선명할수록 정확합니다. PDF는 글만 가져오고 노트에 저장하지 않습니다.
+            </p>
+          </>
+        )}
+      </div>
+
       <div className="field">
         <label htmlFor="note-text">영어 글</label>
         <textarea
@@ -161,13 +246,13 @@ function NoteForm({
           spellCheck={false}
           placeholder="분석할 영어 문장이나 문단"
           aria-describedby="note-text-count"
+          readOnly={importing}
         />
+        {notice && <p className="import__notice">{notice}</p>}
         <span id="note-text-count" className={`field__count${textLength > MAX_ANALYZE_TEXT_LENGTH ? ' is-over' : ''}`}>
           {textLength.toLocaleString('en-US')} / {MAX_ANALYZE_TEXT_LENGTH.toLocaleString('en-US')}자
         </span>
       </div>
-
-      <ImageField currentImageUrl={currentImageUrl} image={image} onChange={setImage} onError={setError} />
 
       {error && (
         <p className="form-error" role="alert">
@@ -179,7 +264,7 @@ function NoteForm({
         <Link to={cancelTo} className="button button--ghost">
           취소
         </Link>
-        <button type="submit" className="button" disabled={pending}>
+        <button type="submit" className="button" disabled={pending || importing}>
           {pending ? '저장 중… 표현을 찾고 있어요' : submitLabel}
         </button>
       </div>
@@ -196,11 +281,14 @@ function ImageField({
   image,
   onChange,
   onError,
+  disabled,
 }: {
   currentImageUrl: string | null
   image: ImageChange
   onChange: (image: ImageChange) => void
   onError: (message: string | null) => void
+  /** 사진에서 글자를 읽는 동안에는 사진을 바꿀 수 없다 */
+  disabled: boolean
 }) {
   function handleFile(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0]
@@ -233,7 +321,7 @@ function ImageField({
       {image.kind === 'remove' && <p className="field__note">저장하면 출처 사진이 빠집니다.</p>}
 
       <div className="image-field__actions">
-        <label className="button button--small button--ghost">
+        <label className={`button button--small button--ghost${disabled ? ' is-disabled' : ''}`}>
           {hasImage ? '다른 사진으로 바꾸기' : '사진 고르기'}
           <input
             type="file"
@@ -241,15 +329,26 @@ function ImageField({
             onChange={handleFile}
             className="visually-hidden"
             aria-labelledby="note-image-label"
+            disabled={disabled}
           />
         </label>
         {image.kind === 'replace' && (
-          <button type="button" className="button button--small button--ghost" onClick={() => onChange({ kind: 'keep' })}>
+          <button
+            type="button"
+            className="button button--small button--ghost"
+            onClick={() => onChange({ kind: 'keep' })}
+            disabled={disabled}
+          >
             {currentImageUrl ? '원래 사진으로' : '선택 취소'}
           </button>
         )}
         {showingCurrent && (
-          <button type="button" className="button button--small button--ghost" onClick={() => onChange({ kind: 'remove' })}>
+          <button
+            type="button"
+            className="button button--small button--ghost"
+            onClick={() => onChange({ kind: 'remove' })}
+            disabled={disabled}
+          >
             사진 빼기
           </button>
         )}
@@ -261,6 +360,13 @@ function ImageField({
       </div>
     </div>
   )
+}
+
+/** 이미 서버에 올라간 출처 사진을 받아 온다 (백엔드 CORS가 /uploads보다 앞에 있어 다른 출처에서도 받을 수 있다) */
+async function fetchImage(sourceImageUrl: string, signal: AbortSignal): Promise<Blob> {
+  const response = await fetch(imageSrc(sourceImageUrl), { signal })
+  if (!response.ok) throw new Error(`출처 사진을 받지 못했습니다 (HTTP ${response.status})`)
+  return response.blob()
 }
 
 /**

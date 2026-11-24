@@ -713,6 +713,53 @@ mark.phrase {
   gap: 8px;
 }
 
+/* 사진·PDF에서 영어 글 가져오기 (노트 폼 · 문장 분석 공통) */
+.import {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: -6px;
+}
+
+.import__hint {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+}
+
+.import__notice {
+  margin: 8px 0 0;
+  padding: 6px 10px;
+  font-size: 0.85rem;
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-radius: 8px;
+}
+
+.import-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 8px;
+}
+
+.import-status__text {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--ink-soft);
+}
+
+.button.is-disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
 .note-form__actions {
   display: flex;
   justify-content: flex-end;

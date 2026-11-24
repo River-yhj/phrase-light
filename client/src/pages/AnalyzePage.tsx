@@ -1,9 +1,13 @@
-import { useCallback, useState, type FormEvent } from 'react'
+import { useCallback, useState, type ChangeEvent, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { MAX_ANALYZE_TEXT_LENGTH, analyzeText } from '../api'
 import AnalysisResult from '../components/AnalysisResult'
+import ImportStatus from '../components/ImportStatus'
 import { ErrorMessage, Loading } from '../components/Status'
+import { countChars } from '../format'
+import { IMPORT_ACCEPT, ImportFailed, checkImportFile, importNotice } from '../textImport'
 import { useAsync } from '../useAsync'
+import { useTextImport } from '../useTextImport'
 import { readAnalyzeDraft as readSaved, writeAnalyzeDraft as writeSaved } from '../analyzeDraft'
 
 /**
@@ -12,16 +16,12 @@ import { readAnalyzeDraft as readSaved, writeAnalyzeDraft as writeSaved } from '
  * - 결과는 항상 "분석한 글" 기준으로 그린다. 분석 뒤에 입력창을 고쳐도 위치가 어긋나지 않는다.
  * - 요청은 useAsync가 맡는다 — 분석을 다시 누르면 이전 요청을 취소해서 늦게 온 옛 결과가 화면을 덮지 않는다.
  * - 입력한 글과 마지막으로 분석한 글을 sessionStorage에 둬서(analyzeDraft.ts), 단어 상세에 갔다가 뒤로 와도 결과가 다시 보인다.
+ * - 사진·PDF에서 글을 가져오면(textImport.ts) 입력창을 채우고 바로 분석한다. 틀린 글자는 고친 뒤 다시 분석하면 된다.
  */
 
 const SAMPLE_TEXT = `Speak of the devil — Mina walked in just as we were talking about her. She had been burning the midnight oil all week, and she looked a bit under the weather.
 Still, she broke the ice with a joke, and the meeting stopped getting out of hand. Even her boss, who rarely sees eye to eye with anyone, said her plan hit the nail on the head.
 "Don't cry over spilt milk," she told us later. "Next time we'll go the extra mile."`
-
-/** 서버와 같은 기준(앞뒤 공백 제거 후 코드 포인트 수)으로 센다 */
-function countChars(text: string): number {
-  return [...text.trim()].length
-}
 
 /** 분석 요청 한 번. id로 같은 글을 다시 분석해도 새 요청으로 구분한다 */
 type AnalyzeRequest = { id: number; text: string }
@@ -40,19 +40,31 @@ export default function AnalyzePage() {
   )
   const state = useAsync(load)
 
+  const textImport = useTextImport()
+  const importing = textImport.progress !== null
+  const [notice, setNotice] = useState<string | null>(null)
+
   const length = countChars(input)
   const tooLong = length > MAX_ANALYZE_TEXT_LENGTH
 
   function changeInput(value: string) {
     setInput(value)
     setFormError(null)
+    setNotice(null)
     writeSaved({ input: value, analyzedText: request?.text ?? null })
+  }
+
+  /** 검증을 통과한 글을 분석 요청으로 보낸다 (입력창 그대로 두고 결과만 새로) */
+  function analyze(value: string) {
+    const text = value.trim()
+    setRequest((previous) => ({ id: (previous?.id ?? 0) + 1, text }))
+    writeSaved({ input: value, analyzedText: text })
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    const text = input.trim()
-    if (!text) {
+    if (importing) return
+    if (!input.trim()) {
       setFormError('분석할 영어 글을 입력해 주세요.')
       return
     }
@@ -61,8 +73,36 @@ export default function AnalyzePage() {
       return
     }
     setFormError(null)
-    setRequest((previous) => ({ id: (previous?.id ?? 0) + 1, text }))
-    writeSaved({ input, analyzedText: text })
+    analyze(input)
+  }
+
+  /** 사진·PDF를 고르면 글을 꺼내 입력창을 채우고 바로 분석한다. 입력창에 글이 있으면 먼저 묻는다 */
+  async function handleImportFile(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0]
+    event.target.value = '' // 같은 파일을 다시 골라도 change가 일어나도록
+    if (!file || importing) return
+    const invalid = checkImportFile(file)
+    if (invalid) {
+      setFormError(invalid)
+      return
+    }
+    if (input.trim() && !window.confirm('입력한 글이 있습니다. 파일에서 가져온 글로 바꿀까요?')) return
+
+    setFormError(null)
+    setNotice(null)
+    try {
+      const imported = await textImport.run(() => file, MAX_ANALYZE_TEXT_LENGTH)
+      if (!imported) return // 취소
+      if (!imported.text) {
+        setFormError('영어 글자를 찾지 못했습니다. 글자가 선명한 사진이나 글이 들어 있는 PDF인지 확인해 주세요.')
+        return
+      }
+      setInput(imported.text)
+      setNotice(importNotice(imported, 'analyze'))
+      analyze(imported.text)
+    } catch (caught) {
+      setFormError(caught instanceof ImportFailed ? caught.message : '글을 가져오지 못했습니다. 다시 시도해 주세요.')
+    }
   }
 
   const pending = request !== null && state.status === 'loading'
@@ -90,18 +130,36 @@ export default function AnalyzePage() {
           spellCheck={false}
           aria-invalid={formError !== null || tooLong}
           aria-describedby="analyze-count"
+          readOnly={importing}
         />
         <div className="analyze-form__bar">
-          <button type="button" className="button button--small button--ghost" onClick={() => changeInput(SAMPLE_TEXT)}>
+          <button
+            type="button"
+            className="button button--small button--ghost"
+            onClick={() => changeInput(SAMPLE_TEXT)}
+            disabled={importing}
+          >
             예시 글 넣기
           </button>
+          <label className={`button button--small button--ghost${importing ? ' is-disabled' : ''}`}>
+            사진·PDF에서 가져오기
+            <input
+              type="file"
+              accept={IMPORT_ACCEPT}
+              onChange={handleImportFile}
+              className="visually-hidden"
+              disabled={importing}
+            />
+          </label>
           <span id="analyze-count" className={`analyze-form__count${tooLong ? ' is-over' : ''}`}>
             {length.toLocaleString('en-US')} / {MAX_ANALYZE_TEXT_LENGTH.toLocaleString('en-US')}자
           </span>
-          <button type="submit" className="button" disabled={pending}>
+          <button type="submit" className="button" disabled={pending || importing}>
             {pending ? '분석 중…' : '분석'}
           </button>
         </div>
+        {textImport.progress && <ImportStatus progress={textImport.progress} onCancel={textImport.cancel} />}
+        {notice && <p className="import__notice">{notice}</p>}
         {formError && (
           <p className="form-error" role="alert">
             {formError}
