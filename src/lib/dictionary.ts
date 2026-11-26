@@ -34,6 +34,19 @@ export function firstDefinition(definitions: unknown): Definition | null {
   return typeof partOfSpeech === "string" && typeof text === "string" ? { partOfSpeech, text } : null;
 }
 
+/**
+ * definitions(Json)의 뜻 문장만 순서대로 꺼낸다 (뜻 속 단어 링크용).
+ * 화면이 뜻 목록과 순번으로 맞춰 쓰므로, 형식이 다른 항목도 빼지 않고 빈 문자열로 자리를 지킨다.
+ */
+export function definitionTexts(definitions: unknown): string[] {
+  if (!Array.isArray(definitions)) return [];
+  return definitions.map((item: unknown) => {
+    if (typeof item !== "object" || item === null) return "";
+    const { text } = item as Record<string, unknown>;
+    return typeof text === "string" ? text : "";
+  });
+}
+
 /** "kick the bucket" → "kick_the_bucket" (Wiktionary 문서 제목 규칙) → URL 인코딩 */
 function toWiktionarySlug(word: string): string {
   return encodeURIComponent(word.replace(/ /g, "_"));

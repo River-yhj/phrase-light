@@ -48,6 +48,16 @@ export type WordDetail = {
   user: Author
   /** 로그인 사용자의 노트 속 용례 (최근 수정한 노트부터 최대 20개). 비로그인이면 빈 배열 */
   myExamples: MyExample[]
+  /** definitions[i] 문장 속에서 사전에 있는 다른 단어의 위치 (start/end는 그 뜻 문장 기준) */
+  definitionLinks: DefinitionLink[][]
+}
+
+/** 뜻 문장 속 단어 링크 — 문장 분석기가 찾은, 사전에 있는 단어·숙어 */
+export type DefinitionLink = {
+  wordId: string
+  word: string
+  start: number
+  end: number
 }
 
 /** 로그인한 본인 정보 (GET /api/auth/me, 로그인·가입 응답). 비밀번호 해시는 백엔드가 빼고 준다 */

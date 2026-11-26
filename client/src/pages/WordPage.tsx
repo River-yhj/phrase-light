@@ -7,14 +7,17 @@ import { ErrorMessage, Loading } from '../components/Status'
 import { useAsync } from '../useAsync'
 import { CC_BY_SA_URL, wiktionaryUrl } from '../wiktionary'
 
-/** 품사별로 묶는다. 품사가 처음 나온 순서와 품사 안의 정의 순서(사전 순서)를 그대로 유지한다 */
-function groupByPartOfSpeech(definitions: Definition[]): [string, string[]][] {
-  const groups = new Map<string, string[]>()
-  for (const { partOfSpeech, text } of definitions) {
+/**
+ * 품사별로 묶는다. 품사가 처음 나온 순서와 품사 안의 정의 순서(사전 순서)를 그대로 유지한다.
+ * 원래 순번(index)을 함께 들고 있어야 서버가 순번으로 준 definitionLinks와 맞출 수 있다.
+ */
+function groupByPartOfSpeech(definitions: Definition[]): [string, { text: string; index: number }[]][] {
+  const groups = new Map<string, { text: string; index: number }[]>()
+  definitions.forEach(({ partOfSpeech, text }, index) => {
     const list = groups.get(partOfSpeech)
-    if (list) list.push(text)
-    else groups.set(partOfSpeech, [text])
-  }
+    if (list) list.push({ text, index })
+    else groups.set(partOfSpeech, [{ text, index }])
+  })
   return [...groups.entries()]
 }
 
@@ -50,8 +53,19 @@ function WordDetailView({ id, loggedIn }: { id: string; loggedIn: boolean }) {
               <section key={partOfSpeech} className="pos">
                 <h2 className="pos__name">{partOfSpeech}</h2>
                 <ol className="pos__list">
-                  {texts.map((text, index) => (
-                    <li key={index}>{text}</li>
+                  {texts.map(({ text, index }) => (
+                    <li key={index}>
+                      {/* 뜻 속에서 사전에 있는 다른 단어·숙어는 그 단어 상세로 가는 링크 */}
+                      <HighlightedText
+                        text={text}
+                        ranges={word.definitionLinks[index] ?? []}
+                        renderMark={(segment, link) => (
+                          <Link to={`/words/${link.wordId}`} className="def-link" title={link.word}>
+                            {segment}
+                          </Link>
+                        )}
+                      />
+                    </li>
                   ))}
                 </ol>
               </section>

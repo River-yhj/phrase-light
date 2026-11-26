@@ -22,7 +22,7 @@
 | `GET /api/auth/google` · `kakao` | 소셜 로그인 | — |
 | `GET /api/words?q=` | 단어 검색 (q 없으면 최근 등록순) | 불필요 |
 | `POST /api/words` | 단어 등록 (find-or-create, 뜻 자동 조회) | 필요 |
-| `GET /api/words/:id` | 단어 상세 + 내 노트 속 용례(`myExamples`) | 불필요 (용례는 로그인 시) |
+| `GET /api/words/:id` | 단어 상세 + 내 노트 속 용례(`myExamples`) + 뜻 속 단어 링크(`definitionLinks`) | 불필요 (용례는 로그인 시) |
 | `POST /api/analyze` | 글에서 등록된 표현 찾기 (`{ text }`, 최대 5,000자) | 불필요 |
 | `GET /api/notes?q=` | 내 노트 목록 (제목 검색) | 필요 |
 | `POST /api/notes` | 노트 작성 (multipart: `title`, `text`, 선택 `image`) | 필요 |

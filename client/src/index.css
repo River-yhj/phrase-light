@@ -250,6 +250,19 @@ h2,
   margin-top: 4px;
 }
 
+/* 뜻 속 단어 링크 — 문장을 읽는 흐름을 깨지 않게 글자색은 두고 밑줄만 */
+.def-link {
+  color: inherit;
+  text-decoration: underline dotted var(--accent);
+  text-underline-offset: 3px;
+}
+
+.def-link:hover,
+.def-link:focus-visible {
+  color: var(--accent);
+  text-decoration-style: solid;
+}
+
 .entry__source {
   font-size: 0.85rem;
   color: var(--ink-soft);

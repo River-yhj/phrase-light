@@ -3,8 +3,9 @@ import type { Request, Response } from "express";
 import type { IdParams } from "../types/params.js";
 import { getUserId } from "../lib/auth.js";
 import { readTrimmedString } from "../lib/body.js";
-import { extractSentence } from "../lib/analyzer.js";
-import { retryFetchDefinitions } from "../lib/dictionary.js";
+import { extractSentence, findPhrases } from "../lib/analyzer.js";
+import { definitionTexts, retryFetchDefinitions } from "../lib/dictionary.js";
+import { getPhraseIndex } from "../lib/phraseIndex.js";
 import { authorSelect, prisma } from "../lib/prisma.js";
 import { MAX_WORD_LENGTH, findOrCreateWordEntry, normalizeWord } from "../lib/wordEntries.js";
 
@@ -74,7 +75,7 @@ export async function searchWordEntries(req: Request, res: Response): Promise<vo
 }
 
 /**
- * GET /api/words/:id — 단어 상세 + 내 노트 속 용례(myExamples)
+ * GET /api/words/:id — 단어 상세 + 내 노트 속 용례(myExamples) + 뜻 속 단어 링크(definitionLinks)
  * myExamples는 로그인 사용자의 분석 노트 중 이 표현이 나온 문장이다 (최근 수정한 노트부터, 최대 20개).
  * 비로그인이면 빈 배열.
  */
@@ -120,5 +121,14 @@ export async function getWordEntry(req: Request<IdParams>, res: Response): Promi
     return { noteId: note.id, noteTitle: note.title, sentence: excerpt.sentence, start: excerpt.start, end: excerpt.end };
   });
 
-  res.json({ word: { ...word, myExamples } });
+  // 뜻 문장 속에서 사전에 있는 다른 단어·숙어를 찾아 링크 위치를 함께 준다 (문장 분석기와 같은 규칙:
+  // 기본 단어 제외, 활용형은 원형으로). definitionLinks[i]는 definitions[i]의 링크들이고, 자기 자신은 뺀다.
+  const index = await getPhraseIndex();
+  const definitionLinks = definitionTexts(word.definitions).map((text) =>
+    findPhrases(text, index)
+      .filter((match) => match.entryId !== word.id)
+      .map(({ entryId, word: linked, start, end }) => ({ wordId: entryId, word: linked, start, end }))
+  );
+
+  res.json({ word: { ...word, myExamples, definitionLinks } });
 }
