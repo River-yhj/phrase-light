@@ -43,7 +43,16 @@ function readOAuthEnv(prefix: "GOOGLE" | "KAKAO") {
   return { clientID, clientSecret, callbackURL };
 }
 
+export type SocialProvider = "google" | "kakao";
+
+/** 환경변수가 있어 전략이 등록된 소셜 로그인인지 */
+export function isSocialLoginEnabled(provider: SocialProvider): boolean {
+  return (provider === "google" ? googleEnv : kakaoEnv) !== null;
+}
+
 const googleEnv = readOAuthEnv("GOOGLE");
+const kakaoEnv = readOAuthEnv("KAKAO");
+
 if (googleEnv) {
   passport.use(
     new GoogleStrategy(
@@ -95,7 +104,6 @@ export function readKakaoEmail(rawJson: unknown): string | null {
   return typeof email === "string" && email.length > 0 ? email : null;
 }
 
-const kakaoEnv = readOAuthEnv("KAKAO");
 if (kakaoEnv) {
   passport.use(
     new KakaoStrategy(

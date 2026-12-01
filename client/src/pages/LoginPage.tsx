@@ -46,6 +46,8 @@ export default function LoginPage() {
   const { status, user } = useAuth()
   const [searchParams] = useSearchParams()
   const next = safeNextPath(searchParams.get('next'))
+  // 서버에 소셜 로그인 키가 없으면 백엔드가 이 표시를 붙여 돌려보낸다
+  const socialUnavailable = searchParams.get('social') === 'unavailable'
 
   if (status === 'checking') return <Loading label="로그인 상태 확인 중…" />
   // 이미 로그인했거나 방금 로그인에 성공하면 원래 가려던 곳으로 보낸다
@@ -61,6 +63,11 @@ export default function LoginPage() {
 
       <div className="oauth">
         <p className="oauth__divider">또는 소셜 계정으로</p>
+        {socialUnavailable && (
+          <p className="form-error" role="alert">
+            이 서버에는 소셜 로그인이 설정되어 있지 않습니다. 이메일로 로그인해 주세요.
+          </p>
+        )}
         {/* fetch가 아니라 페이지 이동 — 제공자 로그인 후 백엔드가 프론트(OAUTH_SUCCESS_REDIRECT)로 돌려보낸다 */}
         <a className="oauth__button oauth__button--google" href={oauthLoginUrl('google')}>
           Google로 로그인
