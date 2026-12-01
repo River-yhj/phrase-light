@@ -83,7 +83,8 @@ npm test       # 문장 분석기 단위 테스트 (DB 불필요)
 ```
 src/
   routes/        API 라우트
-  controllers/   라우트 핸들러 로직
+  controllers/   라우트 핸들러 로직 (요청 해석·검증·응답)
+  stores/        데이터 접근 — 모델마다 하나 (user, wordEntry, note, noteMatch)
   middlewares/   인증 체크, 소유권 검증, multer 설정
   lib/           공용 로직 (analyzer: 문장 분석기, dictionary: Wiktionary, storage: 이미지 저장 등)
   index.ts       엔트리포인트

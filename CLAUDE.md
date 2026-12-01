@@ -7,7 +7,7 @@
 - TypeScript strict 모드 유지, `any` 사용 금지
 - 소유권 검증(요청자 == 리소스 소유자)은 수정·삭제 라우터에서 절대 생략하지 않는다
 - Prisma는 반드시 `src/lib/prisma.ts`의 싱글턴 인스턴스를 사용한다 (`new PrismaClient()` 직접 생성 금지)
-- 라우팅(`src/routes`)과 비즈니스 로직(`src/controllers`)을 분리한다
+- 라우팅(`src/routes`) → 요청 처리(`src/controllers`) → 데이터 접근(`src/stores`)을 분리한다. Prisma 질의는 모델별 store에만 두고, store는 HTTP(상태 코드·응답)를 모른다
 - 커밋 메시지는 Conventional Commits 형식 사용 (`feat:`, `fix:`, `chore:` ...)
 - `CLAUDE.md`, `docs/`, `.env.example`은 작업 중 변경이 생기면 매번 그 작업 커밋에 함께 포함한다
 

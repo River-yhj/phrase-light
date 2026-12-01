@@ -1,4 +1,3 @@
-import { Prisma } from "@prisma/client";
 import type { Request, Response } from "express";
 import type { IdParams } from "../types/params.js";
 import { getUserId } from "../lib/auth.js";
@@ -6,8 +5,9 @@ import { readTrimmedString } from "../lib/body.js";
 import { extractSentence, findPhrases } from "../lib/analyzer.js";
 import { definitionTexts, retryFetchDefinitions } from "../lib/dictionary.js";
 import { getPhraseIndex } from "../lib/phraseIndex.js";
-import { authorSelect, prisma } from "../lib/prisma.js";
 import { MAX_WORD_LENGTH, findOrCreateWordEntry, normalizeWord } from "../lib/wordEntries.js";
+import * as noteMatchStore from "../stores/noteMatchStore.js";
+import * as wordEntryStore from "../stores/wordEntryStore.js";
 
 const SEARCH_LIMIT = 20;
 const EXAMPLE_LIMIT = 20;
@@ -33,45 +33,16 @@ export async function createWordEntry(req: Request, res: Response): Promise<void
   res.status(created ? 201 : 200).json({ word: entry, created });
 }
 
-const wordSummarySelect = { id: true, word: true, definitions: true, createdAt: true } as const;
-
 /**
  * GET /api/words?q=검색어 — q가 없으면 최근 등록순.
  * q가 있으면 그 말로 시작하는 단어(정확히 같은 단어가 맨 앞)를 먼저, 남은 자리에 그 말을 포함한 단어를 보여준다.
- * 사전이 커도 "ice"를 찾았을 때 accomplice 같은 단어에 밀려 ice가 잘리지 않게 한다.
  */
 export async function searchWordEntries(req: Request, res: Response): Promise<void> {
   const q = readTrimmedString(req.query, "q");
-
-  if (!q) {
-    const words = await prisma.wordEntry.findMany({
-      orderBy: { createdAt: "desc" },
-      take: SEARCH_LIMIT,
-      select: wordSummarySelect,
-    });
-    res.json({ words });
-    return;
-  }
-
-  const term = normalizeWord(q);
-  const startsWith = await prisma.wordEntry.findMany({
-    where: { word: { startsWith: term } },
-    orderBy: { word: "asc" },
-    take: SEARCH_LIMIT,
-    select: wordSummarySelect,
-  });
-  const remaining = SEARCH_LIMIT - startsWith.length;
-  const contains =
-    remaining > 0
-      ? await prisma.wordEntry.findMany({
-          where: { word: { contains: term }, NOT: { word: { startsWith: term } } },
-          orderBy: { word: "asc" },
-          take: remaining,
-          select: wordSummarySelect,
-        })
-      : [];
-
-  res.json({ words: [...startsWith, ...contains] });
+  const words = q
+    ? await wordEntryStore.search(normalizeWord(q), SEARCH_LIMIT)
+    : await wordEntryStore.findRecent(SEARCH_LIMIT);
+  res.json({ words });
 }
 
 /**
@@ -80,11 +51,7 @@ export async function searchWordEntries(req: Request, res: Response): Promise<vo
  * 비로그인이면 빈 배열.
  */
 export async function getWordEntry(req: Request<IdParams>, res: Response): Promise<void> {
-  const word = await prisma.wordEntry.findUnique({
-    where: { id: req.params.id },
-    include: { user: { select: authorSelect } },
-  });
-
+  const word = await wordEntryStore.findById(req.params.id);
   if (!word) {
     res.status(404).json({ message: "단어를 찾을 수 없습니다." });
     return;
@@ -94,27 +61,11 @@ export async function getWordEntry(req: Request<IdParams>, res: Response): Promi
   // 이미 값이 있는 단어는 절대 다시 조회하거나 덮어쓰지 않는다 (definitions 고정 원칙).
   if (word.definitions === null) {
     const definitions = await retryFetchDefinitions(word.word);
-    if (definitions) {
-      // 조건부 갱신: 그사이 다른 요청이 먼저 채웠다면 아무것도 바꾸지 않는다
-      await prisma.wordEntry.updateMany({
-        where: { id: word.id, definitions: { equals: Prisma.DbNull } },
-        data: { definitions },
-      });
-      const current = await prisma.wordEntry.findUnique({
-        where: { id: word.id },
-        select: { definitions: true },
-      });
-      word.definitions = current?.definitions ?? null;
-    }
+    if (definitions) word.definitions = await wordEntryStore.fillDefinitions(word.id, definitions);
   }
 
   const myMatches = req.isAuthenticated()
-    ? await prisma.noteMatch.findMany({
-        where: { wordEntryId: word.id, note: { userId: req.user.id } },
-        orderBy: [{ note: { updatedAt: "desc" } }, { start: "asc" }],
-        take: EXAMPLE_LIMIT,
-        select: { start: true, end: true, note: { select: { id: true, title: true, text: true } } },
-      })
+    ? await noteMatchStore.findExamples(word.id, req.user.id, EXAMPLE_LIMIT)
     : [];
   const myExamples = myMatches.map(({ start, end, note }) => {
     const excerpt = extractSentence(note.text, start, end);

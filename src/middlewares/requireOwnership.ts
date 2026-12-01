@@ -1,5 +1,5 @@
 import type { NextFunction, Request, Response } from "express";
-import { prisma } from "../lib/prisma.js";
+import * as noteStore from "../stores/noteStore.js";
 import type { IdParams } from "../types/params.js";
 
 /** :id로 리소스를 찾아 작성자 id만 돌려주는 함수. 없으면 null */
@@ -42,16 +42,14 @@ export function requireOwnership(loadOwner: OwnerLoader, options: OwnershipOptio
   };
 }
 
-const loadNoteOwner: OwnerLoader = (id) => prisma.note.findUnique({ where: { id }, select: { userId: true } });
-
 /** 노트 조회 — 작성자만 볼 수 있으므로, 남의 노트는 있어도 없는 것처럼 404로 응답한다 */
-export const requireNoteReader = requireOwnership(loadNoteOwner, {
+export const requireNoteReader = requireOwnership(noteStore.findOwner, {
   notFoundMessage: "노트를 찾을 수 없습니다.",
   hideFromOthers: true,
 });
 
 /** 노트 수정·삭제 — 없는 노트는 404, 남의 노트는 403 (기말 프로젝트 평가 시나리오 11번) */
-export const requireNoteOwner = requireOwnership(loadNoteOwner, {
+export const requireNoteOwner = requireOwnership(noteStore.findOwner, {
   notFoundMessage: "노트를 찾을 수 없습니다.",
   hideFromOthers: false,
 });

@@ -3,7 +3,7 @@ import { MAX_ANALYZE_TEXT_LENGTH, findPhrases } from "../lib/analyzer.js";
 import { readText } from "../lib/body.js";
 import { firstDefinition } from "../lib/dictionary.js";
 import { getPhraseIndex } from "../lib/phraseIndex.js";
-import { prisma } from "../lib/prisma.js";
+import * as wordEntryStore from "../stores/wordEntryStore.js";
 
 /**
  * POST /api/analyze { text } — 로그인 없이 쓸 수 있다.
@@ -19,10 +19,9 @@ export async function analyzeText(req: Request, res: Response): Promise<void> {
   const matches = findPhrases(parsed.value, await getPhraseIndex());
 
   // 찾은 단어들의 뜻을 한 번에 가져온다 (단어 수만큼 쿼리하지 않도록)
-  const words = await prisma.wordEntry.findMany({
-    where: { id: { in: [...new Set(matches.map((match) => match.entryId))] } },
-    select: { id: true, definitions: true },
-  });
+  const words = await wordEntryStore.findDefinitionsByIds([
+    ...new Set(matches.map((match) => match.entryId)),
+  ]);
   const definitionById = new Map(words.map((word) => [word.id, firstDefinition(word.definitions)]));
 
   res.json({

@@ -2,7 +2,7 @@ import passport from "passport";
 import { Strategy as GoogleStrategy } from "passport-google-oauth20";
 import { Strategy as KakaoStrategy, type Profile as KakaoProfile } from "passport-kakao";
 import { findOrCreateOAuthUser, toPublicUser } from "./auth.js";
-import { prisma } from "./prisma.js";
+import * as userStore from "../stores/userStore.js";
 
 /** 세션에는 user.id만 저장한다 */
 passport.serializeUser<string>((user, done) => {
@@ -11,9 +11,9 @@ passport.serializeUser<string>((user, done) => {
 
 passport.deserializeUser<string>(async (id, done) => {
   try {
-    const user = await prisma.user.findUnique({ where: { id } });
+    const user = await userStore.findPublicById(id);
     // 탈퇴 등으로 사라진 사용자면 false를 넘겨 세션을 무효화한다
-    done(null, user ? toPublicUser(user) : false);
+    done(null, user ?? false);
   } catch (error) {
     done(error);
   }

@@ -1,4 +1,3 @@
-import type { Prisma } from "@prisma/client";
 import type { Request, Response } from "express";
 import type { IdParams } from "../types/params.js";
 import { MAX_ANALYZE_TEXT_LENGTH, findPhrases } from "../lib/analyzer.js";
@@ -6,31 +5,15 @@ import { getUserId } from "../lib/auth.js";
 import { readText, readTrimmedString } from "../lib/body.js";
 import { firstDefinition } from "../lib/dictionary.js";
 import { getPhraseIndex } from "../lib/phraseIndex.js";
-import { prisma } from "../lib/prisma.js";
 import { deleteImage, getUploadedImageUrl } from "../lib/storage.js";
+import * as noteStore from "../stores/noteStore.js";
 
 const MAX_TITLE_LENGTH = 100;
 const LIST_LIMIT = 50;
 const PREVIEW_LENGTH = 120;
 
-/** 노트 상세 응답에 싣는 찾은 표현 — 원문 순서대로 */
-const noteDetailInclude = {
-  matches: {
-    orderBy: { start: "asc" },
-    select: {
-      id: true,
-      matchedText: true,
-      start: true,
-      end: true,
-      wordEntry: { select: { id: true, word: true, definitions: true } },
-    },
-  },
-} satisfies Prisma.NoteInclude;
-
-type NoteWithMatches = Prisma.NoteGetPayload<{ include: typeof noteDetailInclude }>;
-
 /** 응답 모양: 찾은 표현마다 단어 id·표제어·첫 뜻을 펼쳐서 준다 */
-function toNoteDetail(note: NoteWithMatches) {
+function toNoteDetail(note: noteStore.NoteWithMatches) {
   const { matches, ...rest } = note;
   return {
     ...rest,
@@ -47,7 +30,7 @@ function toNoteDetail(note: NoteWithMatches) {
 }
 
 /** 원문을 분석해 NoteMatch로 저장할 행을 만든다 (규칙은 lib/analyzer.ts) */
-async function analyzeForNote(text: string): Promise<Prisma.NoteMatchCreateManyNoteInput[]> {
+async function analyzeForNote(text: string): Promise<noteStore.NewNoteMatch[]> {
   const matches = findPhrases(text, await getPhraseIndex());
   return matches.map(({ entryId, matchedText, start, end }) => ({ wordEntryId: entryId, matchedText, start, end }));
 }
@@ -82,16 +65,12 @@ export async function createNote(req: Request, res: Response): Promise<void> {
       return;
     }
 
-    const matches = await analyzeForNote(text.value);
-    const note = await prisma.note.create({
-      data: {
-        title: title.value,
-        text: text.value,
-        sourceImageUrl: imageUrl,
-        userId: getUserId(req),
-        matches: { createMany: { data: matches } },
-      },
-      include: noteDetailInclude,
+    const note = await noteStore.create({
+      title: title.value,
+      text: text.value,
+      sourceImageUrl: imageUrl,
+      userId: getUserId(req),
+      matches: await analyzeForNote(text.value),
     });
     saved = true;
     res.status(201).json({ note: toNoteDetail(note) });
@@ -105,23 +84,7 @@ export async function createNote(req: Request, res: Response): Promise<void> {
 /** GET /api/notes?q=제목검색어 — 내 노트만, 최근 수정순. 원문은 앞부분 미리보기만 준다 */
 export async function listNotes(req: Request, res: Response): Promise<void> {
   const q = readTrimmedString(req.query, "q");
-  const notes = await prisma.note.findMany({
-    where: {
-      userId: getUserId(req),
-      ...(q ? { title: { contains: q, mode: "insensitive" } } : {}),
-    },
-    orderBy: { updatedAt: "desc" },
-    take: LIST_LIMIT,
-    select: {
-      id: true,
-      title: true,
-      text: true,
-      sourceImageUrl: true,
-      createdAt: true,
-      updatedAt: true,
-      _count: { select: { matches: true } },
-    },
-  });
+  const notes = await noteStore.findByUser(getUserId(req), q, LIST_LIMIT);
 
   res.json({
     notes: notes.map(({ text, _count, ...rest }) => ({
@@ -137,7 +100,7 @@ export async function listNotes(req: Request, res: Response): Promise<void> {
  * 미들웨어 순서: requireAuth → requireNoteReader(남의 노트는 404) → getNote
  */
 export async function getNote(req: Request<IdParams>, res: Response): Promise<void> {
-  const note = await prisma.note.findUnique({ where: { id: req.params.id }, include: noteDetailInclude });
+  const note = await noteStore.findById(req.params.id);
   if (!note) {
     res.status(404).json({ message: "노트를 찾을 수 없습니다." });
     return;
@@ -176,30 +139,19 @@ export async function updateNote(req: Request<IdParams>, res: Response): Promise
       return;
     }
 
-    const current = await prisma.note.findUnique({
-      where: { id: req.params.id },
-      select: { sourceImageUrl: true },
-    });
+    const current = await noteStore.findSourceImage(req.params.id);
     if (!current) {
       res.status(404).json({ message: "노트를 찾을 수 없습니다." });
       return;
     }
 
-    const data: Prisma.NoteUpdateInput = {};
-    if (title.value !== null) data.title = title.value;
-    if (text.value !== null) {
-      data.text = text.value;
-      // 한 번의 update 안에서 기존 표현을 지우고 새로 만든다 (Prisma가 중첩 쓰기를 한 트랜잭션으로 처리)
-      data.matches = { deleteMany: {}, createMany: { data: await analyzeForNote(text.value) } };
-    }
-    if (newImageUrl) data.sourceImageUrl = newImageUrl;
-    else if (removeImage) data.sourceImageUrl = null;
+    const changes: noteStore.NoteChanges = {};
+    if (title.value !== null) changes.title = title.value;
+    if (text.value !== null) changes.content = { text: text.value, matches: await analyzeForNote(text.value) };
+    if (newImageUrl) changes.sourceImageUrl = newImageUrl;
+    else if (removeImage) changes.sourceImageUrl = null;
 
-    const note = await prisma.note.update({
-      where: { id: req.params.id },
-      data,
-      include: noteDetailInclude,
-    });
+    const note = await noteStore.update(req.params.id, changes);
     saved = true;
 
     // DB가 새 값으로 바뀐 뒤에 이전 파일을 지운다
@@ -218,10 +170,7 @@ export async function updateNote(req: Request<IdParams>, res: Response): Promise
  * 찾은 표현은 DB의 onDelete: Cascade로, 출처 사진 파일은 DB 삭제가 끝난 뒤 지운다.
  */
 export async function deleteNote(req: Request<IdParams>, res: Response): Promise<void> {
-  const deleted = await prisma.note.delete({
-    where: { id: req.params.id },
-    select: { sourceImageUrl: true },
-  });
+  const deleted = await noteStore.remove(req.params.id);
   await deleteImage(deleted.sourceImageUrl);
   res.status(204).end();
 }

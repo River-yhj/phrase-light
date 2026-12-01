@@ -1,16 +1,14 @@
 import bcrypt from "bcrypt";
 import type { Request } from "express";
-import { Prisma, type User } from "@prisma/client";
-import { prisma } from "./prisma.js";
+import type { User } from "@prisma/client";
+import * as userStore from "../stores/userStore.js";
+import { isPrismaError } from "./prisma.js";
 
 const SALT_ROUNDS = 12;
 
-/** 세션·응답에 실어도 되는 사용자 형태 (비밀번호 해시 제외) */
-export type PublicUser = Omit<User, "passwordHash">;
-
 export type AuthProvider = "local" | "google" | "kakao";
 
-export function toPublicUser(user: User): PublicUser {
+export function toPublicUser(user: User): userStore.PublicUser {
   const { passwordHash, ...rest } = user;
   return rest;
 }
@@ -38,28 +36,22 @@ export interface OAuthProfile {
 export async function findOrCreateOAuthUser(profile: OAuthProfile): Promise<User> {
   const { provider, providerId, email, name } = profile;
 
-  const existing = await prisma.user.findUnique({
-    where: { provider_providerId: { provider, providerId } },
-  });
+  const existing = await userStore.findByProvider(provider, providerId);
   if (existing) return existing;
 
   try {
-    return await prisma.user.create({ data: { provider, providerId, email, name } });
+    return await userStore.createSocial({ provider, providerId, email, name });
   } catch (error) {
-    if (!(error instanceof Prisma.PrismaClientKnownRequestError) || error.code !== "P2002") {
-      throw error;
-    }
+    if (!isPrismaError(error, "P2002")) throw error;
 
     // 동시에 같은 소셜 계정으로 두 번 들어온 경우 — 먼저 만들어진 쪽을 쓴다.
-    const raced = await prisma.user.findUnique({
-      where: { provider_providerId: { provider, providerId } },
-    });
+    const raced = await userStore.findByProvider(provider, providerId);
     if (raced) return raced;
 
     // 여기까지 왔다면 email이 이미 다른 계정(예: 로컬 가입)에 쓰이고 있다는 뜻이다.
     // 식별자는 어디까지나 provider + providerId이므로, 로그인 자체는 막지 않고
     // email만 비워 둔 채로 생성한다. (계정 연동은 별도 기능으로 다룰 문제)
-    return prisma.user.create({ data: { provider, providerId, email: null, name } });
+    return userStore.createSocial({ provider, providerId, email: null, name });
   }
 }
 

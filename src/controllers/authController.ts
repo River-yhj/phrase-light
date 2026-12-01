@@ -1,8 +1,8 @@
 import type { NextFunction, Request, Response } from "express";
 import type { User } from "@prisma/client";
-import { prisma } from "../lib/prisma.js";
-import { hashPassword, toPublicUser, verifyPassword, type PublicUser } from "../lib/auth.js";
+import { hashPassword, toPublicUser, verifyPassword } from "../lib/auth.js";
 import { readString } from "../lib/body.js";
+import * as userStore from "../stores/userStore.js";
 
 const MIN_PASSWORD_LENGTH = 8;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -15,7 +15,7 @@ function establishSession(
   user: User,
   status: number
 ): void {
-  const publicUser: PublicUser = toPublicUser(user);
+  const publicUser: userStore.PublicUser = toPublicUser(user);
   // req.login은 콜백 기반이라 에러가 자동으로 에러 미들웨어까지 가지 않는다 — 직접 next로 넘긴다
   req.login(publicUser, (error) => {
     if (error) return next(error);
@@ -38,20 +38,13 @@ export async function register(req: Request, res: Response, next: NextFunction):
     return;
   }
 
-  const existing = await prisma.user.findUnique({ where: { email } });
+  const existing = await userStore.findByEmail(email);
   if (existing) {
     res.status(409).json({ message: "이미 가입된 email입니다." });
     return;
   }
 
-  const user = await prisma.user.create({
-    data: {
-      email,
-      passwordHash: await hashPassword(password),
-      provider: "local",
-      name,
-    },
-  });
+  const user = await userStore.createLocal({ email, passwordHash: await hashPassword(password), name });
 
   establishSession(req, res, next, user, 201);
 }
@@ -66,7 +59,7 @@ export async function login(req: Request, res: Response, next: NextFunction): Pr
     return;
   }
 
-  const user = await prisma.user.findUnique({ where: { email } });
+  const user = await userStore.findByEmail(email);
   // 소셜 가입 계정은 passwordHash가 없다 — 어느 쪽이든 같은 메시지로 응답해
   // 가입 여부가 드러나지 않게 한다
   const isValid = user?.passwordHash ? await verifyPassword(password, user.passwordHash) : false;

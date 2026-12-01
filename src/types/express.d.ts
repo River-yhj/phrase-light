@@ -1,4 +1,4 @@
-import type { PublicUser } from "../lib/auth.js";
+import type { PublicUser } from "../stores/userStore.js";
 
 // passport가 선언한 비어 있는 Express.User 인터페이스에,
 // 이 프로젝트에서 실제로 세션에 실리는 사용자 형태를 병합한다.

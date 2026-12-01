@@ -485,6 +485,21 @@ etymonline 같은 어원 사전에서 출발했지만, "학술적으로 검증�
   - `npm run dev:all`(5173): 뜻 링크 9, 노트 41 통과. `npm start` 화면 응답, `public/`이 새 빌드와 완전히 같음, `.env` 등 루트 파일 노출 없음
   - `npm run reset`은 Prisma가 AI 실행을 막아 `migrate deploy` + `seed`로 대신했다.
 
+## 데이터 접근을 store로 분리 (2026-12-01)
+
+12강 55쪽 "기말 프로젝트도 데이터 종류(모델)마다 store 파일과 Controller 파일을 나누어 작성"에 맞췄다.
+그전에는 Controller·미들웨어·`lib/` 8개 파일이 Prisma를 직접 불렀다.
+
+- `src/stores/`에 모델마다 하나: `userStore`, `wordEntryStore`, `noteStore`, `noteMatchStore`. Prisma 질의는 여기에만 둔다 (시드 스크립트는 예외).
+- 방향은 Router → Controller → Store 한쪽이다. Store는 상태 코드와 응답 모양을 모르고 데이터만 돌려준다.
+- 소유권은 store가 아니라 라우터의 `requireNoteReader`·`requireNoteOwner`가 확인한다 (`noteStore.findOwner` 사용).
+- `NoteMatch`의 저장·삭제는 노트와 한 트랜잭션이어야 해서 `noteStore`의 중첩 쓰기가 맡고, `noteMatchStore`는 용례 조회만 한다.
+- `noteStore.update`는 원문과 찾은 표현을 `content` 하나로 받는다. 원문만 바뀌고 표현이 남는 일이 없게 하려는 것이다.
+- 사전 조회와 find-or-create 규칙(`lib/wordEntries.ts`), 색인 캐시(`lib/phraseIndex.ts`)는 질의가 아니라 규칙이라 `lib/`에 두고 store를 부른다.
+- 세션 복원(`findPublicById`)은 이제 비밀번호 해시를 DB에서 읽지 않는다 (Prisma `omit`).
+- **확인**: 변경 전·후 서버를 같은 시드의 DB 두 개로 나란히 띄워 75개 요청의 상태 코드·본문을 비교 — 모두 같음.
+  제출 파일만 복사한 폴더에서 `requests.http` 27개 + 내용 6개, 노트 41, 대규모 화면 7, 뜻 링크 9, 로그아웃 7, OCR 20, 사진·PDF 29, 단위 테스트 24 통과.
+
 ## 기본 사전 시드 (2026-11-10 교체)
 
 > 2026-11-24에 아래 54개·Wiktionary 실시간 조회·"로그인 불가 사용자만" 규칙은 위 "최종 제출 대응"과 "기본 사전 1만 개"로 바뀌었다.

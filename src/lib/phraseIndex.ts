@@ -1,5 +1,5 @@
+import * as wordEntryStore from "../stores/wordEntryStore.js";
 import { buildPhraseIndex, type PhraseIndex } from "./analyzer.js";
-import { prisma } from "./prisma.js";
 
 /**
  * 문장 분석기용 색인 캐시 — 등록된 단어 전체로 만든 색인을 메모리에 두고 재사용한다.
@@ -12,11 +12,11 @@ import { prisma } from "./prisma.js";
 let cached: { version: string; index: PhraseIndex } | null = null;
 
 export async function getPhraseIndex(): Promise<PhraseIndex> {
-  const stats = await prisma.wordEntry.aggregate({ _count: { _all: true }, _max: { createdAt: true } });
-  const version = `${stats._count._all}:${stats._max.createdAt?.toISOString() ?? ""}`;
+  const stats = await wordEntryStore.getStats();
+  const version = `${stats.count}:${stats.lastCreatedAt?.toISOString() ?? ""}`;
   if (cached?.version === version) return cached.index;
 
-  const entries = await prisma.wordEntry.findMany({ select: { id: true, word: true } });
+  const entries = await wordEntryStore.findAllWords();
   const index = buildPhraseIndex(entries);
   cached = { version, index };
   return index;
