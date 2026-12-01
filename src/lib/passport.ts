@@ -1,7 +1,8 @@
 import passport from "passport";
 import { Strategy as GoogleStrategy } from "passport-google-oauth20";
 import { Strategy as KakaoStrategy, type Profile as KakaoProfile } from "passport-kakao";
-import { findOrCreateOAuthUser, toPublicUser } from "./auth.js";
+import { Strategy as LocalStrategy } from "passport-local";
+import { findOrCreateOAuthUser, normalizeEmail, toPublicUser, verifyPassword } from "./auth.js";
 import * as userStore from "../stores/userStore.js";
 
 /** 세션에는 user.id만 저장한다 */
@@ -18,6 +19,21 @@ passport.deserializeUser<string>(async (id, done) => {
     done(error);
   }
 });
+
+/** 이메일·비밀번호 로그인 검증. 세션 발급과 응답은 authenticateLocal과 Controller가 한다 */
+passport.use(
+  new LocalStrategy({ usernameField: "email" }, async (email, password, done) => {
+    try {
+      const user = await userStore.findByEmail(normalizeEmail(email));
+      // 소셜 가입 계정은 passwordHash가 없다 — 없는 이메일이든 틀린 비밀번호든 결과를 같게 해
+      // 가입 여부가 드러나지 않게 한다
+      const isValid = user?.passwordHash ? await verifyPassword(password, user.passwordHash) : false;
+      done(null, user && isValid ? toPublicUser(user) : false);
+    } catch (error) {
+      done(error);
+    }
+  })
+);
 
 function readOAuthEnv(prefix: "GOOGLE" | "KAKAO") {
   const clientID = process.env[`${prefix}_CLIENT_ID`];

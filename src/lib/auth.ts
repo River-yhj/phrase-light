@@ -13,6 +13,11 @@ export function toPublicUser(user: User): userStore.PublicUser {
   return rest;
 }
 
+/** 이메일은 앞뒤 공백과 대소문자를 구분하지 않는다 */
+export function normalizeEmail(raw: string): string {
+  return raw.trim().toLowerCase();
+}
+
 export function hashPassword(plain: string): Promise<string> {
   return bcrypt.hash(plain, SALT_ROUNDS);
 }

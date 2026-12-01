@@ -8,11 +8,12 @@ import {
   oauthSuccess,
   register,
 } from "../controllers/authController.js";
+import { authenticateLocal, requireCredentials } from "../middlewares/authenticateLocal.js";
 
 export const authRouter = Router();
 
 authRouter.post("/register", register);
-authRouter.post("/login", login);
+authRouter.post("/login", requireCredentials, authenticateLocal, login);
 authRouter.post("/logout", logout);
 authRouter.get("/me", me);
 

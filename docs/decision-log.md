@@ -500,6 +500,23 @@ etymonline 같은 어원 사전에서 출발했지만, "학술적으로 검증�
 - **확인**: 변경 전·후 서버를 같은 시드의 DB 두 개로 나란히 띄워 75개 요청의 상태 코드·본문을 비교 — 모두 같음.
   제출 파일만 복사한 폴더에서 `requests.http` 27개 + 내용 6개, 노트 41, 대규모 화면 7, 뜻 링크 9, 로그아웃 7, OCR 20, 사진·PDF 29, 단위 테스트 24 통과.
 
+## 이메일 로그인을 passport-local로 (2026-12-01)
+
+13강 7쪽 "공통 필수 기능의 인증 항목을 이 구조로 구현"에 맞췄다. 그전에는 Controller가 비밀번호를 비교하고 `req.login`을 불렀다.
+
+- 경로: `requireCredentials` → `authenticateLocal`(`LocalStrategy` 실행 + `req.login`) → `login`(응답만). 상태 코드와 JSON 문구는 전과 같다.
+- `requireCredentials`가 필요한 이유: passport-local은 본문에 값이 없으면 **주소의 쿼리 문자열**에서 이메일·비밀번호를 읽는다. 본문에 문자열로 있는 요청만 넘긴다.
+- 콜백을 쓰는 이유: `passport.authenticate`의 기본 실패 응답은 JSON이 아니라 글자 `Unauthorized`다.
+- **동시 가입 500 수정**: 같은 이메일로 동시에 가입하면 먼저 한 쪽만 201, 나머지는 고유 제약(P2002)으로 500이었다.
+  `userStore.createLocal`이 P2002를 null로 돌려주고 Controller가 409로 응답한다 (13강 25쪽 방식).
+- **`DIRECT_URL`은 선택**: 11강은 `DATABASE_URL` 하나만 쓴다. `prisma.config.ts`가 비어 있는 `DIRECT_URL`을 `DATABASE_URL`로 채운다.
+  스키마의 `directUrl`은 지우지 않았다 — 개발 PC의 `DATABASE_URL`은 Transaction pooler(6543)라 마이그레이션에 `DIRECT_URL`(5432)이 필요하다.
+- **확인**: 변경 전·후 서버 75개 요청 비교 모두 같음, 동시 가입 4건 201·409·409·409, 쿼리 문자열 로그인 400, 로그인마다 세션 ID 재발급,
+  소셜 사용자 생성(재로그인·이메일 중복·이메일 없음·동시)은 함수로 확인(실제 Google·카카오 화면은 확인하지 않음).
+  제출 파일 복사본에서 `DIRECT_URL`을 비우고 npm 11.19(4000) `requests.http` 27 + 6, 화면 113 / npm 12.2.3(3000, `npm start`) 27 + 6, 노트 41 통과.
+  `npm run reset`은 Prisma가 AI 실행을 막아 `migrate deploy` + `seed`로 대신했다.
+- **남은 것**: 깨진 JSON 본문을 보내면 400이 아니라 500이다. 소셜 로그인 키가 없을 때 그 주소로 들어가면 500이다.
+
 ## 기본 사전 시드 (2026-11-10 교체)
 
 > 2026-11-24에 아래 54개·Wiktionary 실시간 조회·"로그인 불가 사용자만" 규칙은 위 "최종 제출 대응"과 "기본 사전 1만 개"로 바뀌었다.

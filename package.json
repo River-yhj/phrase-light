@@ -32,7 +32,8 @@
     "multer": "^2.4.0",
     "passport": "^0.7.0",
     "passport-google-oauth20": "^2.0.0",
-    "passport-kakao": "^1.0.1"
+    "passport-kakao": "^1.0.1",
+    "passport-local": "^1.0.0"
   },
   "devDependencies": {
     "@types/bcrypt": "^6.0.0",
@@ -44,6 +45,7 @@
     "@types/passport": "^1.0.17",
     "@types/passport-google-oauth20": "^2.0.17",
     "@types/passport-kakao": "^1.0.3",
+    "@types/passport-local": "^1.0.38",
     "concurrently": "^10.0.7",
     "prisma": "^6.0.0",
     "tsx": "^4.19.0",

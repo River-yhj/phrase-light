@@ -1,5 +1,5 @@
 import type { User } from "@prisma/client";
-import { prisma } from "../lib/prisma.js";
+import { isPrismaError, prisma } from "../lib/prisma.js";
 
 /**
  * 사용자 데이터 접근 — User 모델의 질의는 모두 여기에 둔다.
@@ -24,8 +24,18 @@ export function findByProvider(provider: string, providerId: string): Promise<Us
   return prisma.user.findUnique({ where: { provider_providerId: { provider, providerId } } });
 }
 
-export function createLocal(data: { email: string; passwordHash: string; name: string | null }): Promise<User> {
-  return prisma.user.create({ data: { ...data, provider: "local" } });
+/** 이메일 가입. 이미 가입된 이메일이면 null (email의 고유 제약 위반, P2002) */
+export async function createLocal(data: {
+  email: string;
+  passwordHash: string;
+  name: string | null;
+}): Promise<PublicUser | null> {
+  try {
+    return await prisma.user.create({ data: { ...data, provider: "local" }, omit: { passwordHash: true } });
+  } catch (error) {
+    if (isPrismaError(error, "P2002")) return null;
+    throw error;
+  }
 }
 
 export function createSocial(data: {

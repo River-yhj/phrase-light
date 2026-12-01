@@ -3,6 +3,9 @@
 import "dotenv/config";
 import { defineConfig } from "prisma/config";
 
+// Session pooler(5432)를 쓰면 DATABASE_URL 하나로 충분하다 — DIRECT_URL이 비어 있으면 같은 주소를 쓴다
+process.env.DIRECT_URL ||= process.env.DATABASE_URL;
+
 export default defineConfig({
   schema: "prisma/schema.prisma",
   migrations: {

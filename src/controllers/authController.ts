@@ -1,35 +1,18 @@
 import type { NextFunction, Request, Response } from "express";
-import type { User } from "@prisma/client";
-import { hashPassword, toPublicUser, verifyPassword } from "../lib/auth.js";
+import { hashPassword, normalizeEmail } from "../lib/auth.js";
 import { readString } from "../lib/body.js";
 import * as userStore from "../stores/userStore.js";
 
 const MIN_PASSWORD_LENGTH = 8;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-/** 세션을 발급하고(req.login) 사용자 정보를 응답한다 */
-function establishSession(
-  req: Request,
-  res: Response,
-  next: NextFunction,
-  user: User,
-  status: number
-): void {
-  const publicUser: userStore.PublicUser = toPublicUser(user);
-  // req.login은 콜백 기반이라 에러가 자동으로 에러 미들웨어까지 가지 않는다 — 직접 next로 넘긴다
-  req.login(publicUser, (error) => {
-    if (error) return next(error);
-    res.status(status).json({ user: publicUser });
-  });
-}
-
 /** POST /api/auth/register — 로컬 가입 (email 필수) */
 export async function register(req: Request, res: Response, next: NextFunction): Promise<void> {
-  const email = readString(req.body, "email")?.trim().toLowerCase() ?? null;
+  const email = normalizeEmail(readString(req.body, "email") ?? "");
   const password = readString(req.body, "password");
   const name = readString(req.body, "name")?.trim() ?? null;
 
-  if (!email || !EMAIL_PATTERN.test(email)) {
+  if (!EMAIL_PATTERN.test(email)) {
     res.status(400).json({ message: "올바른 email이 필요합니다." });
     return;
   }
@@ -39,36 +22,25 @@ export async function register(req: Request, res: Response, next: NextFunction):
   }
 
   const existing = await userStore.findByEmail(email);
-  if (existing) {
+  // 확인과 저장 사이에 같은 이메일로 먼저 가입된 경우는 createLocal이 null로 알려 준다 (DB의 고유 제약이 최종 판단)
+  const user = existing
+    ? null
+    : await userStore.createLocal({ email, passwordHash: await hashPassword(password), name });
+  if (!user) {
     res.status(409).json({ message: "이미 가입된 email입니다." });
     return;
   }
 
-  const user = await userStore.createLocal({ email, passwordHash: await hashPassword(password), name });
-
-  establishSession(req, res, next, user, 201);
+  // 가입하면 바로 로그인 상태가 된다. req.login은 콜백 기반이라 에러를 직접 next로 넘긴다
+  req.login(user, (error) => {
+    if (error) return next(error);
+    res.status(201).json({ user });
+  });
 }
 
-/** POST /api/auth/login — 로컬 로그인 */
-export async function login(req: Request, res: Response, next: NextFunction): Promise<void> {
-  const email = readString(req.body, "email")?.trim().toLowerCase() ?? null;
-  const password = readString(req.body, "password");
-
-  if (!email || !password) {
-    res.status(400).json({ message: "email과 password가 필요합니다." });
-    return;
-  }
-
-  const user = await userStore.findByEmail(email);
-  // 소셜 가입 계정은 passwordHash가 없다 — 어느 쪽이든 같은 메시지로 응답해
-  // 가입 여부가 드러나지 않게 한다
-  const isValid = user?.passwordHash ? await verifyPassword(password, user.passwordHash) : false;
-  if (!user || !isValid) {
-    res.status(401).json({ message: "email 또는 password가 올바르지 않습니다." });
-    return;
-  }
-
-  establishSession(req, res, next, user, 200);
+/** POST /api/auth/login — requireCredentials → authenticateLocal(LocalStrategy + 세션 발급)을 통과한 요청만 온다 */
+export function login(req: Request, res: Response): void {
+  res.json({ user: req.user });
 }
 
 /** POST /api/auth/logout */
