@@ -252,6 +252,7 @@ etymonline 같은 어원 사전에서 출발했지만, "학술적으로 검증�
        - middleware·meta `data`·`hasErrorBoundary`·trailing slash 플래그 → Data/Framework 모드 기능이라 무관
        - 최소 Node 22.22 / React 19.2.7 → Node 24.21, React 19.3.0
        - 확인: 빌드·lint 통과, 헤드리스 Edge로 홈·검색·상세·없는 단어(404)·없는 경로(`*`) 모두 정상, 콘솔·CORS 에러 0건
+   - ⚠️ 아래 "프록시를 쓰지 않는 이유"의 다른 출처 구성은 2026-12-01부터 **개발 서버에서만** 쓴다. 완성된 화면은 Express가 같은 출처로 제공한다 ("14강 반영" 참고).
    - **Vite 프록시를 쓰지 않는 이유**: 프록시를 쓰면 브라우저 입장에서 같은 출처 요청이 돼서 CORS가 아예 일어나지 않는다.
      실제 배포처럼 프론트(5173)와 백엔드(4000)를 다른 출처로 두고 백엔드의 `cors({ origin: CLIENT_ORIGIN, credentials: true })`가
      실제로 동작하는 모습을 보여주기 위해, `client/.env`의 `VITE_API_URL`(http://localhost:4000)로 직접 요청한다.
@@ -413,8 +414,7 @@ etymonline 같은 어원 사전에서 출발했지만, "학술적으로 검증�
 최종 안내의 평가 절차는 `.env` 작성 → `npm install` → `npm run reset` → `npm run dev` → `requests.http` 순서 실행이다. 제출 마감 12월 6일 23:59, 발표 12월 8일.
 
 - **남의 노트**: 조회 404는 유지하고 수정·삭제만 403으로 바꿨다. 대가: 수정 요청으로는 노트 존재 여부를 알 수 있다.
-- **실행 명령**: 평가자는 루트 명령만 쓰므로 `postinstall`이 Prisma Client 생성과 `client/` 설치까지 하고, `npm run dev`가 `concurrently`로 API·화면을 함께 켠다.
-  `client/.env`는 제출에서 빠지므로 `VITE_API_URL` 기본값을 `http://localhost:4000`으로 뒀다.
+- **실행 명령**: (2026-12-01에 "14강 반영"으로 바뀜) 처음에는 `postinstall`이 `client/`까지 설치하고 `npm run dev`가 API·화면을 따로 켰다.
 - **`npm run reset`**: `prisma migrate reset --force`. `prisma.config.ts`의 `migrations.seed`로 시드까지 실행한다. 이 파일이 있으면 Prisma가 `.env`를 자동으로 읽지 않아 `dotenv/config`를 불러온다.
 - **시드**: 테스트 사용자 A·B(bcrypt), 고정 id 노트 3개, 사전 1만 개(아래 "기본 사전 1만 개"). 뜻은 Wiktionary에서 한 번 받아 `prisma/seed-dictionary.json`(CC BY-SA)에 고정해 평가 네트워크의 영향을 없앴다.
 - **`requests.http`**: 필수 01~15 + 고유 기능 16~27. 채점 고유 기능은 제안서의 사전 연동·문장 분석·용례다. OCR·PDF는 브라우저 기능이라 요청으로 확인할 수 없어 설명 문서의 "제안서와 달라진 내용"에 적는다.
@@ -460,6 +460,30 @@ etymonline 같은 어원 사전에서 출발했지만, "학술적으로 검증�
 뜻은 Wiktionary 영어 문장 그대로 보여준다. 검토한 방법: Wiktionary의 한국어 대응어(키·비용 없음, 대응 단어만, 숙어는 비는 경우 많음),
 기계 번역 API(문장 번역, API 키·결제 필요·평가 환경에 키 없음), 브라우저 번역 모델(수백 MB, 품질 낮음).
 어느 쪽이든 DB 구조·시드·`requests.http`를 다시 맞춰야 하고 채점 대상이 아니어서, 마감 전에는 하지 않기로 했다.
+
+## 14강(프론트엔드 연동) 반영 (2026-12-01)
+
+14강 자료와 대조해 실행 방식을 바꿨다. 강의 자료 PDF는 무단 배포 금지라 `docs/*.pdf`를 `.gitignore`에 넣었다.
+
+- **npm 12 대응**: npm 12부터 패키지 설치 스크립트가 차단된다(14강 54쪽). 그대로 두면 `npm install`은 성공으로 끝나지만
+  bcrypt 5가 동작하지 않아 시드와 서버가 실패했다(npm 12.2.3으로 재현). 이 PC의 npm 11에서는 경고만 나와 그동안 놓쳤다.
+  - `package.json`의 `allowScripts`에 bcrypt·esbuild·prisma·@prisma/client·@prisma/engines를 허용했다.
+  - **bcrypt 5.1.1 → 6.0.0**: 5는 설치할 때 GitHub에서 실행 파일을 받는데, 검증 중 그 다운로드가 실패(`618 jwt:expired`)해 `npm install` 전체가
+    실패했다. 6은 Windows·macOS·Linux용 파일을 패키지에 담고 있어 설치 스크립트도 다운로드도 필요 없다. 5로 만든 해시도 그대로 확인된다.
+- **화면을 Express가 제공** (14강 65쪽 "React를 쓰면 빌드 결과를 public 폴더로 제공"): `npm run build:web`이 `client/`를 `public/`으로 빌드하고
+  `src/middlewares/serveWeb.ts`가 API와 같은 출처(포트 4000)로 제공한다. `public/`은 커밋한다 — 평가자는 빌드도 `client/` 설치도 필요 없다.
+  - `webStatic`(express.static)과 `webFallback`을 세션보다 앞에 둔다. 화면 파일을 받을 때마다 세션 사용자 조회가 일어나지 않게.
+  - `webFallback`: `/words/:id` 같은 화면 주소를 새로고침해도 index.html을 준다. `/api`·`/uploads`·`/health`와 확장자가 있는 파일은 건드리지 않아 없는 API·파일은 404 그대로다.
+  - 빌드한 화면은 상대 경로로 요청한다(`API_URL = ''`). 그래서 평가자가 `PORT`를 바꿔도 동작하고 CORS도 필요 없다.
+    `client/.env`의 `VITE_API_URL`은 개발 서버에서만 쓴다 (빌드에 개발 주소가 박히지 않게 `import.meta.env.DEV`로 가른다).
+  - 명령: `npm run dev`(서버 하나, 화면 포함), `npm run dev:all`(서버 + 화면 개발 서버 5173), `install:web`, `build:web`.
+  - **화면을 고치면 `npm run build:web`을 돌려 `public/`도 같은 커밋에 넣는다.** `.gitattributes`로 `public/`의 줄바꿈 변환을 막았다.
+  - 소셜 로그인 후 이동할 곳의 기본값을 `/`로 바꿨다. `.env`에 `OAUTH_SUCCESS_REDIRECT=http://localhost:5173`이 남아 있으면 5173으로 간다.
+- **확인**: 제출 파일만 복사한 폴더 + 빈 npm 캐시 + 임시 Postgres에서
+  - npm 11.19 / 포트 4000: `requests.http` 27개 + 내용 6개, 노트 41, 대규모 화면 7, 뜻 링크 9, 로그아웃 7, OCR 20, 사진·PDF 29 통과. OCR 중 사진을 담은 요청 0건
+  - npm 12.2.3 / 포트 3000: `requests.http` 27개 + 내용 6개, 노트 41 통과
+  - `npm run dev:all`(5173): 뜻 링크 9, 노트 41 통과. `npm start` 화면 응답, `public/`이 새 빌드와 완전히 같음, `.env` 등 루트 파일 노출 없음
+  - `npm run reset`은 Prisma가 AI 실행을 막아 `migrate deploy` + `seed`로 대신했다.
 
 ## 기본 사전 시드 (2026-11-10 교체)
 

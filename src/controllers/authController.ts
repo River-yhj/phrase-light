@@ -99,10 +99,10 @@ export function me(req: Request, res: Response): void {
   res.json({ user: req.user });
 }
 
-/** OAuth 콜백 성공 후 이동할 곳 (프론트엔드 연동 전에는 /api/auth/me로 보내 확인하기 쉽게 한다) */
+/** OAuth 콜백 성공 후 이동할 곳 — 기본은 이 서버가 제공하는 화면의 홈 */
 export function oauthSuccess(_req: Request, res: Response): void {
   // .env에 키만 있고 값이 비어 있으면 ??로는 걸러지지 않아 redirect("")가 된다 — 빈 값도 미설정으로 본다
-  res.redirect(process.env.OAUTH_SUCCESS_REDIRECT?.trim() || "/api/auth/me");
+  res.redirect(process.env.OAUTH_SUCCESS_REDIRECT?.trim() || "/");
 }
 
 /** OAuth 실패 시 */

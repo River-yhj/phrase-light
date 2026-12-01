@@ -9,3 +9,6 @@ uploads/*
 
 # 임시 스키마·테스트 DB 등 작업용 임시 파일 (prisma generate는 여기서만 실행)
 .tmp/
+
+# 강의 자료(무단 배포 금지)와 과제 PDF — 저장소와 제출 zip에 넣지 않는다
+docs/*.pdf

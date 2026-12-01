@@ -1,10 +1,12 @@
 /**
  * 백엔드 API 호출과 응답 타입을 이 파일 한 곳에 모은다.
- * Vite 프록시 없이 VITE_API_URL(백엔드 주소)로 직접 요청한다 — 백엔드의 CORS 설정이 이 출처를 허용한다.
+ * - 빌드한 화면: 백엔드가 같은 출처에서 제공하므로 상대 경로(/api/...)로 요청한다. 서버 포트가 바뀌어도 그대로 동작한다.
+ * - 개발 서버(5173): 출처가 달라 VITE_API_URL(백엔드 주소)로 직접 요청한다 — 백엔드의 CORS 설정이 이 출처를 허용한다.
  */
 
-// 제출 파일에는 client/.env가 없으므로, 값이 없으면 백엔드 기본 주소를 쓴다
-const API_URL = (import.meta.env.VITE_API_URL || 'http://localhost:4000').replace(/\/+$/, '')
+const API_URL = import.meta.env.DEV
+  ? (import.meta.env.VITE_API_URL || 'http://localhost:4000').replace(/\/+$/, '')
+  : ''
 
 // ---------- 응답 타입 (백엔드 Prisma 모델 기준) ----------
 
@@ -116,6 +118,7 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
       ...init,
       // 세션 쿠키(connect.sid)를 주고받기 위해 모든 요청에 포함한다.
       // 백엔드 CORS가 credentials: true + 정확한 origin을 설정해 둬서 이 조합이 허용된다.
+      // 빌드한 화면은 같은 출처라 없어도 실리지만, 개발 서버(5173)에서는 꼭 필요하다.
       // localhost:5173과 localhost:4000은 포트만 다른 같은 사이트라 SameSite=Lax 쿠키도 실린다.
       credentials: 'include',
       headers: { Accept: 'application/json', ...init.headers },

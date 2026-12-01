@@ -40,21 +40,28 @@ Node.js 24 · TypeScript · Express 5 · Prisma + Supabase(PostgreSQL) · Passpo
 
 ## 로컬 실행
 
-저장소 루트에서 명령 하나로 백엔드(4000)와 프론트엔드(5173)를 함께 설치·실행합니다. Node.js 24 이상이 필요합니다.
+저장소 루트에서 실행합니다. 서버 하나가 화면과 API를 함께 제공합니다. Node.js 24 이상이 필요합니다 (npm 11·12 확인).
 
 ```bash
 cp .env.example .env   # DATABASE_URL, DIRECT_URL, SESSION_SECRET 채우기
-npm install            # client/ 의존성과 Prisma Client까지 함께 준비
+npm install            # Prisma Client 생성까지 함께
 npm run reset          # 주의: 연결된 DB의 모든 데이터를 지우고 migrations + 시드 실행
-npm run dev            # http://localhost:5173
+npm run dev            # http://localhost:4000 (화면 + API)
 ```
 
 - 시드 테스트 계정: `usera@phraselight.test`, `userb@phraselight.test` (비밀번호 `pass1234`)
 - API 확인: `npm run reset` 후 `requests.http`를 첫 요청부터 차례로 실행 (VS Code REST Client)
 
-- 프론트는 Vite 프록시 없이 `VITE_API_URL`로 백엔드에 직접 요청하고, 백엔드가 CORS로 `CLIENT_ORIGIN`을 허용합니다.
-  그래서 프론트 포트는 5173으로 고정돼 있고(`strictPort`), 5173이 이미 사용 중이면 다른 포트로 넘어가지 않고 실패합니다.
-- 브라우저에서 http://localhost:5173 을 열면 됩니다.
+### 화면을 고칠 때
+
+```bash
+npm run install:web   # 처음 한 번
+npm run dev:all       # 서버(4000) + 화면 개발 서버(5173, 저장하면 바로 반영)
+npm run build:web     # client/ → public/ 빌드. 화면을 고쳤으면 public/도 함께 커밋
+```
+
+- 화면 소스는 `client/`(React + TypeScript), 빌드 결과는 `public/`입니다. Express가 `public/`을 같은 출처로 제공하므로 CORS 설정 없이 동작합니다.
+- 개발 서버(5173)는 출처가 달라 `VITE_API_URL`로 직접 요청하고, 백엔드가 CORS로 `CLIENT_ORIGIN`을 허용합니다 (`strictPort`).
 
 ### 기본 사전 넣기 (`npm run seed`)
 
@@ -82,6 +89,7 @@ src/
   index.ts       엔트리포인트
 prisma/
   schema.prisma
+public/          화면 빌드 결과 (npm run build:web, 직접 고치지 않음)
 uploads/         이미지 업로드 저장 위치 (git에는 포함 안 됨)
 client/          프론트엔드 (Vite + React + TypeScript, react-router, 순수 CSS)
   src/api.ts     API 호출과 응답 타입

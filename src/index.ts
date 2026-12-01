@@ -8,6 +8,7 @@ import { authRouter } from "./routes/auth.js";
 import { noteRouter } from "./routes/notes.js";
 import { wordEntryRouter } from "./routes/words.js";
 import { errorHandler } from "./middlewares/errorHandler.js";
+import { webFallback, webStatic } from "./middlewares/serveWeb.js";
 import { UPLOAD_DIR } from "./lib/storage.js";
 
 const app = express();
@@ -22,6 +23,7 @@ if (isProduction && sessionSecret === "dev-secret") {
 
 app.use(
   cors({
+    // 완성된 화면은 이 서버가 같은 출처로 제공해 CORS가 필요 없다. 화면 개발 서버(5173)에서 부를 때만 쓰인다.
     // 값이 비어 있어도 개발용 프론트 주소로 동작하게 한다 (credentials 요청은 정확한 출처가 필요)
     origin: process.env.CLIENT_ORIGIN || "http://localhost:5173",
     credentials: true,
@@ -36,6 +38,10 @@ app.use(
     setHeaders: (res) => res.setHeader("X-Content-Type-Options", "nosniff"),
   })
 );
+// 화면도 세션보다 먼저 — HTML·JS·CSS를 받을 때마다 세션 사용자 조회(DB)가 일어나지 않게 한다
+app.use(webStatic);
+app.use(webFallback);
+
 app.use(express.json());
 app.use(
   session({
@@ -67,5 +73,5 @@ app.use(errorHandler);
 
 const port = Number(process.env.PORT || 4000);
 app.listen(port, () => {
-  console.log(`phrase-light api listening on :${port}`);
+  console.log(`PhraseLight: http://localhost:${port}`);
 });

@@ -7,10 +7,12 @@
     "node": ">=24"
   },
   "scripts": {
-    "postinstall": "prisma generate && npm install --prefix client",
-    "dev": "concurrently -n api,web -c blue,green \"npm:dev:api\" \"npm:dev:web\"",
-    "dev:api": "tsx watch src/index.ts",
+    "postinstall": "prisma generate",
+    "dev": "tsx watch src/index.ts",
     "dev:web": "npm run dev --prefix client",
+    "dev:all": "concurrently -n api,web -c blue,green \"npm:dev\" \"npm:dev:web\"",
+    "install:web": "npm install --prefix client",
+    "build:web": "npm run build --prefix client",
     "build": "tsc",
     "start": "node dist/index.js",
     "reset": "prisma migrate reset --force",
@@ -22,7 +24,7 @@
   },
   "dependencies": {
     "@prisma/client": "^6.0.0",
-    "bcrypt": "^5.1.1",
+    "bcrypt": "^6.0.0",
     "cors": "^2.8.5",
     "dotenv": "^16.4.5",
     "express": "^5.0.0",
@@ -33,7 +35,7 @@
     "passport-kakao": "^1.0.1"
   },
   "devDependencies": {
-    "@types/bcrypt": "^5.0.2",
+    "@types/bcrypt": "^6.0.0",
     "@types/cors": "^2.8.17",
     "@types/express": "^5.0.0",
     "@types/express-session": "^1.18.0",
@@ -46,5 +48,12 @@
     "prisma": "^6.0.0",
     "tsx": "^4.19.0",
     "typescript": "^5.6.0"
+  },
+  "allowScripts": {
+    "bcrypt@6.0.0": true,
+    "esbuild@0.28.2": true,
+    "prisma@6.19.3": true,
+    "@prisma/client@6.19.3": true,
+    "@prisma/engines@6.19.3": true
   }
 }
