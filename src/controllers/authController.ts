@@ -70,7 +70,11 @@ export function oauthSuccess(_req: Request, res: Response): void {
   res.redirect(process.env.OAUTH_SUCCESS_REDIRECT?.trim() || "/");
 }
 
-/** OAuth 실패 시 */
+/**
+ * OAuth 실패 시(제공자 화면에서 취소 등) — API 응답 대신 로그인 화면으로 돌려보내 안내를 보여준다.
+ * 성공 때와 같은 쪽 화면으로 간다 (OAUTH_SUCCESS_REDIRECT가 개발 서버 주소면 그쪽의 /login).
+ */
 export function oauthFailure(_req: Request, res: Response): void {
-  res.status(401).json({ message: "소셜 로그인에 실패했습니다." });
+  const home = process.env.OAUTH_SUCCESS_REDIRECT?.trim();
+  res.redirect(home ? new URL("/login?social=failed", home).href : "/login?social=failed");
 }
